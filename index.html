@@ -366,80 +366,59 @@ function loop(){
   }
   requestAnimationFrame(loop);
 }
-let mux=null,vEnc=null,aEnc=null,spNode=null,recOn=false,recT0=0,recTimer=null;
-function loadMuxer(){
-  return new Promise((ok,fail)=>{
-    if(window.Mp4Muxer)return ok();
-    const s=document.createElement("script");
-    s.src=["https:/","unpkg.com","mp4-muxer@5.1.3","build","mp4-muxer.min.js"].join("/");
-    s.onload=ok;s.onerror=()=>fail(new Error("MP4 모듈 로드 실패"));
-    document.head.appendChild(s);
-  });
-}
-
-async function togRec(){
+let recTimer=null;
+function togRec(){
   const b=document.getElementById("recB");
-  if(recOn){
-    recOn=false;clearInterval(recTimer);b.textContent="MP4 저장 중...";b.classList.remove("rec");
-    try{
-      if(spNode){spNode.disconnect();spNode=null}
-      if(vEnc&&vEnc.state!=="closed"){await vEnc.flush();vEnc.close()}
-      if(aEnc&&aEnc.state!=="closed"){await aEnc.flush();aEnc.close()}
-      mux.finalize();
-      const blob=new Blob([mux.target.buffer],{type:"video/mp4"});
-      const url=URL.createObjectURL(blob);
-      const a=document.createElement("a");
-      a.style.display="none";a.href=url;a.download=`my-Synth-studio_${Date.now()}.mp4`;
-      document.body.appendChild(a);a.click();
-      setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},3000);
-    }catch(e){alert("MP4 저장 오류: "+e.message)}
-    b.textContent=L[lang].r1;return;
+  if(rec&&rec.state==="recording"){
+    clearInterval(recTimer);
+    rec.stop();
+    b.textContent=L[lang].r1;b.classList.remove("rec");
+    return;
   }
-  if(!window.VideoEncoder){alert("최신 크롬 또는 엣지 브라우저를 사용해 주세요.");return}
   try{
-    b.textContent="준비 중...";
-    await loadMuxer();
     if(cv.width%2!==0)cv.width-=1;
     if(cv.height%2!==0)cv.height-=1;
     if(!acx)acx=new(window.AudioContext||window.webkitAudioContext)();
-    await acx.resume();
     if(!ana){ana=acx.createAnalyser();ana.fftSize=256;ana.connect(acx.destination)}
-    const sr=acx.sampleRate;
-    const hasAudio=typeof AudioEncoder!=="undefined";
-    mux=new Mp4Muxer.Muxer({
-      target:new Mp4Muxer.ArrayBufferTarget(),
-      video:{codec:"avc",width:cv.width,height:cv.height},
-      audio:hasAudio?{codec:"aac",numberOfChannels:2,sampleRate:sr}:undefined,
-      fastStart:"in-memory"
-    });
-    vEnc=new VideoEncoder({output:(c,m)=>mux.addVideoChunk(c,m),error:e=>console.error(e)});
-    vEnc.configure({codec:"avc1.420028",width:cv.width,height:cv.height,bitrate:8000000,framerate:30});
-    if(hasAudio){
-      aEnc=new AudioEncoder({output:(c,m)=>mux.addAudioChunk(c,m),error:e=>console.error(e)});
-      aEnc.configure({codec:"mp4a.40.2",numberOfChannels:2,sampleRate:sr,bitrate:192000});
-      spNode=acx.createScriptProcessor(4096,2,2);
-      ana.connect(spNode);spNode.connect(acx.destination);
-      spNode.onaudioprocess=ev=>{
-        if(!recOn||!aEnc||aEnc.state!=="configured")return;
-        const n=ev.inputBuffer.length,ch0=ev.inputBuffer.getChannelData(0),ch1=ev.inputBuffer.numberOfChannels>1?ev.inputBuffer.getChannelData(1):ch0;
-        const plan=new Float32Array(n*2);plan.set(ch0,0);plan.set(ch1,n);
-        const ad=new AudioData({format:"f32-planar",sampleRate:sr,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round((performance.now()-recT0)*1000),data:plan});
-        aEnc.encode(ad);ad.close();
-      };
-    }
-    const expCv=document.createElement("canvas");expCv.width=cv.width;expCv.height=cv.height;
+    if(!mdest){mdest=acx.createMediaStreamDestination();ana.connect(mdest)}
+
+    const expCv=document.createElement("canvas");
+    expCv.width=cv.width;expCv.height=cv.height;
     const expCtx=expCv.getContext("2d");
-    recOn=true;recT0=performance.now();
-    recTimer=setInterval(()=>{
-      if(!recOn||!vEnc||vEnc.state!=="configured")return;
+    const drawFrame=()=>{
       expCtx.fillStyle=bgM==="solid"?bgC:"#ffffff";
       expCtx.fillRect(0,0,expCv.width,expCv.height);
       expCtx.drawImage(cv,0,0);
-      const vf=new VideoFrame(expCv,{timestamp:Math.round((performance.now()-recT0)*1000)});
-      vEnc.encode(vf,{keyFrame:Math.random()<0.05});vf.close();
-    },1000/30);
+    };
+    drawFrame();
+
+    const st=expCv.captureStream(30);
+    mdest.stream.getAudioTracks().forEach(t=>st.addTrack(t));
+
+    const cands=["video/mp4;codecs=avc1,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+    const mm=cands.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||"";
+    const ex=mm.includes("mp4")?"mp4":"webm";
+    const opts={videoBitsPerSecond:8000000,audioBitsPerSecond:192000};
+    if(mm)opts.mimeType=mm;
+
+    chunks=[];
+    rec=new MediaRecorder(st,opts);
+    rec.ondataavailable=e=>{if(e.data&&e.data.size>0)chunks.push(e.data)};
+    rec.onstop=()=>{
+      clearInterval(recTimer);
+      if(!chunks.length){alert("녹화된 데이터가 없습니다.");return}
+      const blob=new Blob(chunks,{type:mm||"video/webm"});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement("a");
+      a.style.display="none";a.href=url;a.download=`my-Synth-studio_${Date.now()}.${ex}`;
+      document.body.appendChild(a);a.click();
+      setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},3000);
+    };
+
+    recTimer=setInterval(drawFrame,1000/30);
+    rec.start(200);
     b.textContent=L[lang].r2;b.classList.add("rec");
-  }catch(err){recOn=false;alert("녹화 시작 오류: "+err.message);b.textContent=L[lang].r1}
+  }catch(err){clearInterval(recTimer);alert("녹화 오류: "+err.message);b.textContent=L[lang].r1}
 }
 function togA(id){document.getElementById(id).classList.toggle("on")}
 function togUi(){document.body.classList.toggle("clean")}
