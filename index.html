@@ -57,7 +57,7 @@ input[type=color].cb::-webkit-color-swatch-wrapper{padding:0}input[type=color].c
 .bx{border:1px solid var(--bd);border-radius:.8rem;padding:.7rem;display:flex;flex-direction:column;gap:.5rem}
 .rg{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}.rb{border:1.5px solid var(--bd);background:#fff;border-radius:.8rem;padding:.7rem .4rem;text-align:center;cursor:pointer;font-weight:700;font-size:.8rem}.rb.on{border-color:var(--b1);background:rgba(79,70,229,.08);color:var(--b1)}
 </style>
-<script src="https://unpkg.com"></script>
+<script src="https://jsdelivr.net"></script>
 </head>
 <body>
 <button id="showUi" class="pill p1" onclick="togUi()" data-i="showUi">UI 보이기</button>
@@ -367,48 +367,68 @@ function loop(){
   }
   requestAnimationFrame(loop);
 }
-let ffm=null;
-async function toTwitterMp4(rawBlob){
-  if(!window.FFmpeg)return rawBlob;
-  const {createFFmpeg,fetchFile}=FFmpeg;
-  if(!ffm){ffm=createFFmpeg({log:false});await ffm.load()}
-  ffm.FS("writeFile","in.webm",await fetchFile(rawBlob));
-  await ffm.run("-i","in.webm","-c:v","libx264","-preset","ultrafast","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k","-movflags","+faststart","out.mp4");
-  const data=ffm.FS("readFile","out.mp4");
-  return new Blob([data.buffer],{type:"video/mp4"});
-}
-
-function togRec(){
+let mux=null,vEnc=null,aEnc=null,recOn=false,recT0=0,recTimer=null;
+async function togRec(){
   const b=document.getElementById("recB");
-  if(rec&&rec.state==="recording"){rec.stop();b.textContent="MP4 변환 중...";b.classList.remove("rec");return}
+  if(recOn){
+    recOn=false;clearInterval(recTimer);b.textContent="MP4 저장 중...";b.classList.remove("rec");
+    try{
+      if(vEnc&&vEnc.state!=="closed"){await vEnc.flush();vEnc.close()}
+      if(aEnc&&aEnc.state!=="closed"){await aEnc.flush();aEnc.close()}
+      mux.finalize();
+      const blob=new Blob([mux.target.buffer],{type:"video/mp4"});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement("a");
+      a.style.display="none";a.href=url;a.download=`my-Synth-studio_${Date.now()}.mp4`;
+      document.body.appendChild(a);a.click();
+      setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},3000);
+    }catch(e){alert("MP4 생성 오류: "+e.message)}
+    b.textContent=L[lang].r1;return;
+  }
+  if(!window.Mp4Muxer||!window.VideoEncoder){alert("이 브라우저는 MP4 직접 인코딩을 지원하지 않습니다. 최신 크롬 또는 엣지를 사용해 주세요.");return}
   try{
     if(cv.width%2!==0)cv.width-=1;
     if(cv.height%2!==0)cv.height-=1;
     if(!acx)acx=new(window.AudioContext||window.webkitAudioContext)();
+    await acx.resume();
     if(!ana){ana=acx.createAnalyser();ana.fftSize=256;ana.connect(acx.destination)}
-    if(!mdest){mdest=acx.createMediaStreamDestination();ana.connect(mdest)}
-    const st=cv.captureStream(30);
-    mdest.stream.getAudioTracks().forEach(t=>st.addTrack(t));
-    const cands=["video/webm;codecs=vp8,opus","video/webm"];
-    const mm=cands.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||"";
-    chunks=[];
-    rec=mm?new MediaRecorder(st,{mimeType:mm,videoBitsPerSecond:8000000}):new MediaRecorder(st);
-    rec.ondataavailable=e=>{if(e.data&&e.data.size>0)chunks.push(e.data)};
-    rec.onstop=async()=>{
-      if(!chunks.length){b.textContent=L[lang].r1;return}
-      const raw=new Blob(chunks,{type:mm||"video/webm"});
-      let finalBlob=raw,ext="webm";
-      try{finalBlob=await toTwitterMp4(raw);ext="mp4"}catch(_){ext="webm"}
-      const url=URL.createObjectURL(finalBlob);
-      const a=document.createElement("a");
-      a.style.display="none";a.href=url;a.download=`my-Synth-studio_${Date.now()}.${ext}`;
-      document.body.appendChild(a);a.click();
-      setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},3000);
-      b.textContent=L[lang].r1;
-    };
-    rec.start(200);
+    const sr=acx.sampleRate;
+    const hasAudio=typeof AudioEncoder!=="undefined";
+    mux=new Mp4Muxer.Muxer({
+      target:new Mp4Muxer.ArrayBufferTarget(),
+      video:{codec:"avc",width:cv.width,height:cv.height},
+      audio:hasAudio?{codec:"aac",numberOfChannels:2,sampleRate:sr}:undefined,
+      fastStart:"in-memory"
+    });
+    vEnc=new VideoEncoder({
+      output:(chunk,meta)=>mux.addVideoChunk(chunk,meta),
+      error:e=>console.error(e)
+    });
+    vEnc.configure({codec:"avc1.420028",width:cv.width,height:cv.height,bitrate:8000000,framerate:30});
+    if(hasAudio){
+      aEnc=new AudioEncoder({
+        output:(chunk,meta)=>mux.addAudioChunk(chunk,meta),
+        error:e=>console.error(e)
+      });
+      aEnc.configure({codec:"mp4a.40.2",numberOfChannels:2,sampleRate:sr,bitrate:192000});
+      const sp=acx.createScriptProcessor(4096,2,2);
+      ana.connect(sp);sp.connect(acx.destination);
+      sp.onaudioprocess=ev=>{
+        if(!recOn)return;
+        const n=ev.inputBuffer.length,ch0=ev.inputBuffer.getChannelData(0),ch1=ev.inputBuffer.numberOfChannels>1?ev.inputBuffer.getChannelData(1):ch0;
+        const plan=new Float32Array(n*2);plan.set(ch0,0);plan.set(ch1,n);
+        const ad=new AudioData({format:"f32-planar",sampleRate:sr,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round((performance.now()-recT0)*1000),data:plan});
+        aEnc.encode(ad);ad.close();
+      };
+    }
+    recOn=true;recT0=performance.now();
+    recTimer=setInterval(()=>{
+      if(!recOn||!vEnc||vEnc.state!=="configured")return;
+      const vf=new VideoFrame(cv,{timestamp:Math.round((performance.now()-recT0)*1000)});
+      vEnc.encode(vf,{keyFrame:Math.random()<0.05});vf.close();
+    },1000/30);
     b.textContent=L[lang].r2;b.classList.add("rec");
-  }catch(err){alert("녹화 오류: "+err.message);b.textContent=L[lang].r1}
+  }catch(err){recOn=false;alert("녹화 시작 오류: "+err.message);b.textContent=L[lang].r1}
 }
 function togA(id){document.getElementById(id).classList.toggle("on")}
 function togUi(){document.body.classList.toggle("clean")}
