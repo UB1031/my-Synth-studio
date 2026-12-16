@@ -421,10 +421,16 @@ async function togRec(){
         aEnc.encode(ad);ad.close();
       };
     }
+        const expCv=document.createElement("canvas");
+    expCv.width=cv.width;expCv.height=cv.height;
+    const expCtx=expCv.getContext("2d");
     recOn=true;recT0=performance.now();
     recTimer=setInterval(()=>{
       if(!recOn||!vEnc||vEnc.state!=="configured")return;
-      const vf=new VideoFrame(cv,{timestamp:Math.round((performance.now()-recT0)*1000)});
+      expCtx.fillStyle=bgM==="solid"?bgC:"#ffffff";
+      expCtx.fillRect(0,0,expCv.width,expCv.height);
+      expCtx.drawImage(cv,0,0);
+      const vf=new VideoFrame(expCv,{timestamp:Math.round((performance.now()-recT0)*1000)});
       vEnc.encode(vf,{keyFrame:Math.random()<0.05});vf.close();
     },1000/30);
     b.textContent=L[lang].r2;b.classList.add("rec");
