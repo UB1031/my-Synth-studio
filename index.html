@@ -1,826 +1,268 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>my-Synth-studio</title>
-  <style>
-    :root {
-      --bg-site: #f8fafc;
-      --bg-panel: #ffffff;
-      --bg-sub: #f1f5f9;
-      --border-ui: #e2e8f0;
-      --text-main: #0f172a;
-      --text-sub: #64748b;
-      --btn1: #4f46e5;
-      --btn2: #e2e8f0;
-      --btn2-text: #1e293b;
-      --font-scale: 1;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { font-size: calc(15px * var(--font-scale)); }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
-      background-color: var(--bg-site);
-      color: var(--text-main);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 1rem;
-      user-select: none;
-    }
-    body.high-contrast {
-      --border-ui: #000000;
-      --text-main: #000000;
-      --text-sub: #111827;
-      --btn1: #0000cc;
-    }
-    body.high-contrast .card,
-    body.high-contrast button,
-    body.high-contrast select,
-    body.high-contrast input {
-      border: 2px solid #000000 !important;
-    }
-    .app-container {
-      width: 100%;
-      max-width: 1120px;
-      display: flex;
-      flex-direction: column;
-      gap: 0.85rem;
-    }
-    .stage-box {
-      position: relative;
-      width: 100%;
-      background: #ffffff;
-      border: 1px solid var(--border-ui);
-      border-radius: 1.1rem;
-      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      min-height: 420px;
-    }
-    canvas#stageCanvas {
-      max-width: 100%;
-      max-height: 64vh;
-      display: block;
-      cursor: grab;
-      background: transparent;
-    }
-    canvas#stageCanvas:active { cursor: grabbing; }
-    .top-floating {
-      position: absolute;
-      top: 0.85rem;
-      right: 0.85rem;
-      display: flex;
-      align-items: center;
-      gap: 0.45rem;
-      flex-wrap: wrap;
-      z-index: 20;
-    }
-    .pill-btn {
-      background: rgba(255, 255, 255, 0.94);
-      color: #1e293b;
-      border: 1px solid #e2e8f0;
-      border-radius: 999px;
-      padding: 0.45rem 0.9rem;
-      font-size: 0.82rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-    }
-    .pill-btn:hover { opacity: 0.9; }
-    .pill-btn.primary { background: var(--btn1); color: #ffffff; border-color: transparent; }
-    .pill-btn.secondary { background: var(--btn2); color: var(--btn2-text); }
-    .icon-circle { width: 2.2rem; height: 2.2rem; padding: 0; justify-content: center; border-radius: 999px; }
-    #restoreUiBtn { position: fixed; top: 1rem; right: 1rem; z-index: 999; display: none; }
-    body.ui-hidden .top-floating,
-    body.ui-hidden .transport-card,
-    body.ui-hidden .accordion-card { display: none !important; }
-    body.ui-hidden #restoreUiBtn { display: inline-flex; }
-    .card {
-      background: var(--bg-panel);
-      border: 1px solid var(--border-ui);
-      border-radius: 1rem;
-      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
-    }
-    .transport-card { padding: 0.85rem 1.1rem; display: flex; flex-direction: column; gap: 0.7rem; }
-    .transport-top { display: flex; align-items: center; justify-content: space-between; gap: 0.65rem; flex-wrap: wrap; }
-    .file-wrap { position: relative; display: inline-flex; }
-    .file-wrap input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-    .play-circle { width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--btn1); color: #ffffff; border: none; font-size: 1rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(79,70,229,0.3); }
-    .offset-group { display: flex; align-items: center; gap: 0.35rem; background: var(--bg-sub); padding: 0.35rem 0.65rem; border-radius: 999px; font-size: 0.8rem; }
-    .offset-group input[type="number"] { width: 4.3rem; border: 1px solid var(--border-ui); border-radius: 0.4rem; padding: 0.2rem 0.35rem; text-align: center; font-size: 0.82rem; background: #ffffff; }
-    .step-btn { width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 1px solid var(--border-ui); background: #ffffff; cursor: pointer; font-weight: 700; }
-    .timeline-row { display: flex; align-items: center; gap: 0.65rem; font-size: 0.78rem; color: var(--text-sub); font-variant-numeric: tabular-nums; }
-    input[type="range"] { accent-color: var(--btn1); cursor: pointer; }
-    #seekBar { flex: 1; }
-    .accordion-card { overflow: hidden; }
-    .acc-header { width: 100%; background: transparent; border: none; padding: 0.95rem 1.15rem; display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-size: 0.95rem; font-weight: 700; color: var(--text-main); }
-    .acc-left { display: flex; align-items: center; gap: 0.55rem; }
-    .status-pill { background: var(--bg-sub); color: var(--text-sub); font-size: 0.75rem; font-weight: 600; padding: 0.22rem 0.65rem; border-radius: 999px; border: none; }
-    .acc-body { padding: 0.95rem 1.15rem 1.15rem; display: none; flex-direction: column; gap: 0.85rem; border-top: 1px solid var(--border-ui); }
-    .accordion-card.open .acc-body { display: flex; }
-    .seg-bar { display: flex; background: var(--bg-sub); padding: 0.25rem; border-radius: 999px; gap: 0.25rem; }
-    .seg-btn { flex: 1; border: none; background: transparent; padding: 0.48rem 0.75rem; border-radius: 999px; font-size: 0.82rem; font-weight: 600; color: var(--text-sub); cursor: pointer; }
-    .seg-btn.active { background: var(--btn1); color: #ffffff; }
-    .parts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.7rem; }
-    .part-card { background: var(--bg-sub); border-radius: 0.85rem; padding: 0.7rem; display: flex; flex-direction: column; gap: 0.55rem; }
-    .part-card-top { display: flex; align-items: center; justify-content: space-between; font-size: 0.82rem; font-weight: 700; }
-    .res-badge { background: #10b981; color: #ffffff; font-size: 0.68rem; padding: 0.15rem 0.45rem; border-radius: 999px; }
-    .part-preview { height: 86px; border: 1.5px dashed #cbd5e1; border-radius: 0.6rem; display: flex; align-items: center; justify-content: center; overflow: hidden; background: rgba(255,255,255,0.5); }
-    .part-preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
-    .part-actions { display: flex; align-items: center; gap: 0.4rem; }
-    .part-actions .file-wrap { flex: 1; }
-    .part-actions button.change-btn { width: 100%; justify-content: center; padding: 0.35rem 0.5rem; font-size: 0.78rem; }
-    .del-circle { width: 1.85rem; height: 1.85rem; border-radius: 50%; border: 1px solid var(--border-ui); background: #ffffff; cursor: pointer; font-size: 0.75rem; }
-    .custom-item { background: var(--bg-sub); border-radius: 0.85rem; padding: 0.75rem; display: flex; flex-direction: column; gap: 0.55rem; font-size: 0.82rem; }
-    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
-    select, input[type="text"] { border: 1px solid var(--border-ui); border-radius: 0.55rem; padding: 0.42rem 0.65rem; font-size: 0.82rem; background: #ffffff; color: var(--text-main); }
-    input[type="color"].single-box { -webkit-appearance: none; appearance: none; width: 2.3rem; height: 2.1rem; border: 1px solid var(--border-ui); border-radius: 0.45rem; padding: 0; background: none; cursor: pointer; overflow: hidden; }
-    input[type="color"].single-box::-webkit-color-swatch-wrapper { padding: 0; }
-    input[type="color"].single-box::-webkit-color-swatch { border: none; }
-    .preset-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-    .preset-pill { background: #ffffff; border: 1px solid var(--border-ui); border-radius: 999px; padding: 0.3rem 0.7rem; font-size: 0.76rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem; }
-    .dot-swatch { width: 0.65rem; height: 0.65rem; border-radius: 50%; display: inline-block; }
-    .modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.5); display: none; align-items: center; justify-content: center; padding: 1rem; z-index: 1000; }
-    .modal-overlay.open { display: flex; }
-    .modal-card { background: #ffffff; border-radius: 1.1rem; width: 100%; max-width: 32rem; max-height: 86vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.25); }
-    .modal-head { padding: 1rem 1.2rem; border-bottom: 1px solid var(--border-ui); display: flex; align-items: center; justify-content: space-between; }
-    .modal-body { padding: 1rem 1.2rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.9rem; font-size: 0.85rem; }
-    .modal-foot { padding: 0.85rem 1.2rem; border-top: 1px solid var(--border-ui); display: flex; justify-content: flex-end; gap: 0.5rem; }
-    .setting-box { border: 1px solid var(--border-ui); border-radius: 0.85rem; padding: 0.75rem; display: flex; flex-direction: column; gap: 0.55rem; }
-    .ratio-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.55rem; }
-    .ratio-btn { border: 1.5px solid var(--border-ui); background: #ffffff; border-radius: 0.85rem; padding: 0.75rem 0.5rem; text-align: center; cursor: pointer; font-weight: 700; font-size: 0.82rem; }
-    .ratio-btn.active { border-color: var(--btn1); background: rgba(79,70,229,0.08); color: var(--btn1); }
-  </style>
-</head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>my-Synth-studio</title>
+<style>
+:root{--bg:#f8fafc;--pn:#fff;--sb:#f1f5f9;--bd:#e2e8f0;--tx:#0f172a;--ts:#64748b;--b1:#4f46e5;--b2:#e2e8f0;--b2t:#1e293b;--fs:1}
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:calc(15px * var(--fs))}
+body{font-family:-apple-system,BlinkMacSystemFont,"Pretendard",sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:1rem;user-select:none}
+body.hc{--bd:#000;--tx:#000;--ts:#111;--b1:#0000cc}
+body.hc .card,body.hc button,body.hc select,body.hc input{border:2px solid #000!important}
+.wrap{width:100%;max-width:1100px;display:flex;flex-direction:column;gap:.8rem}
+.stage{position:relative;width:100%;background:#fff;border:1px solid var(--bd);border-radius:1rem;display:flex;align-items:center;justify-content:center;overflow:hidden;min-height:400px}
+canvas{max-width:100%;max-height:62vh;display:block;cursor:grab;background:transparent}
+.top{position:absolute;top:.8rem;right:.8rem;display:flex;gap:.4rem;z-index:20}
+.pill{background:rgba(255,255,255,.95);color:#1e293b;border:1px solid #e2e8f0;border-radius:999px;padding:.45rem .85rem;font-size:.82rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:.3rem;box-shadow:0 2px 6px rgba(0,0,0,.06)}
+.pill.p1{background:var(--b1);color:#fff;border-color:transparent}
+.pill.p2{background:var(--b2);color:var(--b2t)}
+.ico{width:2.2rem;height:2.2rem;padding:0;justify-content:center}
+#showUi{position:fixed;top:1rem;right:1rem;z-index:999;display:none}
+body.clean .top,body.clean .trans,body.clean .acc{display:none!important}
+body.clean #showUi{display:inline-flex}
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>my-Synth-studio</title>
+<style>
+:root{--bg:#f8fafc;--pn:#fff;--sb:#f1f5f9;--bd:#e2e8f0;--tx:#0f172a;--ts:#64748b;--b1:#4f46e5;--b2:#e2e8f0;--b2t:#1e293b;--fs:1}
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:calc(15px * var(--fs))}
+body{font-family:-apple-system,BlinkMacSystemFont,"Pretendard",sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:1rem;user-select:none}
+body.hc{--bd:#000;--tx:#000;--ts:#111;--b1:#0000cc}
+body.hc .card,body.hc button,body.hc select,body.hc input{border:2px solid #000!important}
+.wrap{width:100%;max-width:1100px;display:flex;flex-direction:column;gap:.8rem}
+.stage{position:relative;width:100%;background:#fff;border:1px solid var(--bd);border-radius:1rem;display:flex;align-items:center;justify-content:center;overflow:hidden;min-height:400px}
+canvas{max-width:100%;max-height:62vh;display:block;cursor:grab;background:transparent}
+.top{position:absolute;top:.8rem;right:.8rem;display:flex;gap:.4rem;z-index:20}
+.pill{background:rgba(255,255,255,.95);color:#1e293b;border:1px solid #e2e8f0;border-radius:999px;padding:.45rem .85rem;font-size:.82rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:.3rem;box-shadow:0 2px 6px rgba(0,0,0,.06)}
+.pill.p1{background:var(--b1);color:#fff;border-color:transparent}
+.pill.p2{background:var(--b2);color:var(--b2t)}
+.ico{width:2.2rem;height:2.2rem;padding:0;justify-content:center}
+#showUi{position:fixed;top:1rem;right:1rem;z-index:999;display:none}
+body.clean .top,body.clean .trans,body.clean .acc{display:none!important}
+body.clean #showUi{display:inline-flex}
 <body>
-  <button id="restoreUiBtn" class="pill-btn primary" onclick="toggleCleanUi()" data-i18n="restoreUi">UI 보이기</button>
-  <div class="app-container">
-    <div class="stage-box">
-      <div class="top-floating">
-        <button class="pill-btn" onclick="toggleCleanUi()" data-i18n="hideUi">UI 지우기</button>
-        <button class="pill-btn" onclick="openModal('exportModal')" id="exportTopBtn">영상 내보내기 (16:9)</button>
-        <button class="pill-btn icon-circle" onclick="openModal('settingsModal')" title="Settings">⚙️</button>
-      </div>
-      <canvas id="stageCanvas" width="1280" height="720"></canvas>
-    </div>
+<button id="showUi" class="pill p1" onclick="togUi()" data-i="showUi">UI 보이기</button>
+<div class="wrap" id="app"></div>
+<script>
+const L={
+ko:{showUi:"UI 보이기",hideUi:"UI 지우기",aud:"음악 불러오기",scr:"UST/MIDI 불러오기",off:"싱크 오프셋",pts:"캐릭터 파츠",tC:"캐릭터",tE:"표정",tK:"커스텀 파츠",fol:"폴더로 추가",cus:"직접 파츠 추가",rst:"초기화",sd:"캐릭터 크기 · 댄스 동작",zm:"전체 크기 배율",dn:"댄스 동작",dB:"바운스",dS:"가볍게 스텝",bgT:"스테이지 배경 설정",bTr:"투명 (기본)",bSo:"단색·크로마키",bIm:"배경 이미지",pCol:"색상 선택",uBg:"배경 이미지 불러오기",bTip:"화면 드래그: 위치 이동 / 마우스 휠: 크기 조절",spT:"음악 반응형 오디오 스펙트럼",spS:"스펙트럼 표시",g2:"투톤 그라데이션",g1:"단색",gl:"네온 글로우",sn:"반응 감도",sz:"스펙트럼 크기",exT:"영상 내보내기 · 화면 비율",wmS:"워터마크 표시",wmU:"이미지 불러오기",r1:"녹화 시작 / 저장",r2:"녹화 중지 및 저장",stT:"환경 설정",stS:"인터페이스 표시 옵션 (영상 내보내기에는 영향을 주지 않습니다)",lg:"언어 선택",fs:"글씨 크기 조절",b1:"버튼 1",b2:"버튼 2",sb:"사이트 배경 색상",hcT:"색대비 높이기",hcS:"실제 내보내기에는 반영되지 않습니다",cl:"닫기",ch:"변경",head:"머리",body:"몸통",arm_l:"왼팔",arm_r:"오른팔",leg_l:"왼다리",leg_r:"오른다리",a:"입 a",e:"입 e",i:"입 i",o:"입 o",u:"입 u",n:"입 n"},
+en:{showUi:"Show UI",hideUi:"Hide UI",aud:"Load Audio",scr:"Load UST/MIDI",off:"Sync Offset",pts:"Character Parts",tC:"Character",tE:"Expression",tK:"Custom Parts",fol:"Add Folder",cus:"Add Custom",rst:"Reset",sd:"Scale · Dance",zm:"Master Zoom",dn:"Dance Motion",dB:"Bounce",dS:"Light Step",bgT:"Stage Background",bTr:"Transparent",bSo:"Solid · Chroma",bIm:"Background Image",pCol:"Color",uBg:"Upload Background",bTip:"Drag: Move / Wheel: Zoom",spT:"Audio Spectrum",spS:"Show Spectrum",g2:"Gradient",g1:"Solid",gl:"Neon Glow",sn:"Sensitivity",sz:"Size",exT:"Export Video",wmS:"Show Watermark",wmU:"Upload Image",r1:"Start Recording",r2:"Stop & Save",stT:"Settings",stS:"Interface preferences (does not affect video)",lg:"Language",fs:"Font Size",b1:"Button 1",b2:"Button 2",sb:"Site Background",hcT:"High Contrast",hcS:"Does not affect exported video",cl:"Close",ch:"Change",head:"Head",body:"Body",arm_l:"Left Arm",arm_r:"Right Arm",leg_l:"Left Leg",leg_r:"Right Leg",a:"Mouth a",e:"Mouth e",i:"Mouth i",o:"Mouth o",u:"Mouth u",n:"Mouth n"},
+ja:{showUi:"UI表示",hideUi:"UI非表示",aud:"音楽読込",scr:"UST/MIDI読込",off:"シンク調整",pts:"キャラクターパーツ",tC:"キャラクター",tE:"表情",tK:"カスタム",fol:"フォルダ追加",cus:"パーツ追加",rst:"リセット",sd:"サイズ · ダンス",zm:"全体倍率",dn:"ダンス動作",dB:"バウンス",dS:"軽いステップ",bgT:"背景設定",bTr:"透明 (基本)",bSo:"単色·クロマキー",bIm:"背景画像",pCol:"色選択",uBg:"背景画像読込",bTip:"ドラッグ: 移動 / ホイール: 拡大縮小",spT:"オーディオスペクトラム",spS:"スペクトラム表示",g2:"ツートーン",g1:"単色",gl:"ネオングロー",sn:"反応感度",sz:"サイズ",exT:"動画書き出し",wmS:"透かし表示",wmU:"画像読込",r1:"録画開始 / 保存",r2:"録画停止・保存",stT:"環境設定",stS:"インターフェース設定（動画には影響しません）",lg:"言語",fs:"文字サイズ",b1:"ボタン 1",b2:"ボタン 2",sb:"サイト背景色",hcT:"コントラスト強調",hcS:"動画には反映されません",cl:"閉じる",ch:"変更",head:"頭",body:"胴体",arm_l:"左腕",arm_r:"右腕",leg_l:"左足",leg_r:"右足",a:"口 a",e:"口 e",i:"口 i",o:"口 o",u:"口 u",n:"口 n"}
+};
+document.getElementById("app").innerHTML=`
+<div class="stage"><div class="top">
+<button class="pill" onclick="togUi()" data-i="hideUi">UI 지우기</button>
+<button class="pill" id="expTop" onclick="openM('expM')">영상 내보내기 (16:9)</button>
+<button class="pill ico" onclick="openM('setM')">⚙️</button>
+</div><canvas id="cv" width="1280" height="720"></canvas></div>
 
-    <div class="card transport-card">
-      <div class="transport-top">
-        <div style="display:flex;gap:0.45rem;flex-wrap:wrap;align-items:center;">
-          <div class="file-wrap">
-            <button class="pill-btn secondary" data-i18n="loadAudio">음악 불러오기</button>
-            <input type="file" id="audioInput" accept="audio/*" />
-          </div>
-          <div class="file-wrap">
-            <button class="pill-btn secondary" data-i18n="loadScore">UST/MIDI 불러오기</button>
-            <input type="file" id="scoreInput" accept=".ust,.mid,.midi" />
-          </div>
-          <span id="statusLabel" style="font-size:0.78rem;color:var(--text-sub);"></span>
-        </div>
+<div class="card trans"><div class="row">
+<div style="display:flex;gap:.4rem;flex-wrap:wrap;align-items:center">
+<div class="fb"><button class="pill p2" data-i="aud">음악 불러오기</button><input type="file" id="audIn" accept="audio/*"/></div>
+<div class="fb"><button class="pill p2" data-i="scr">UST/MIDI 불러오기</button><input type="file" id="scrIn" accept=".ust,.mid,.midi"/></div>
+<span id="stat" style="font-size:.76rem;color:var(--ts)"></span></div>
+<div style="display:flex;gap:.45rem;align-items:center;flex-wrap:wrap">
+<button class="play" id="pBtn" onclick="togPlay()">▶</button>
+<button class="pill ico" onclick="rstPlay()">↺</button>
+<div class="off"><span data-i="off">싱크 오프셋</span><button class="sb" onclick="stOff(-10)">-</button><input type="number" id="offIn" value="0" step="10"/><span>ms</span><button class="sb" onclick="stOff(10)">+</button></div>
+</div></div>
+<div class="tl"><span id="cT">00:00</span><input type="range" id="seek" min="0" max="100" step="0.01" value="0"/><span id="tT">00:00</span></div></div>
 
-        <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
-          <button class="play-circle" id="playBtn" onclick="togglePlay()">▶</button>
-          <button class="pill-btn icon-circle" onclick="restartPlayback()" title="Restart">↺</button>
-          <div class="offset-group">
-            <span data-i18n="syncOffset">싱크 오프셋</span>
-            <button class="step-btn" onclick="stepOffset(-10)">-</button>
-            <input type="number" id="syncOffset" value="0" step="10" />
-            <span>ms</span>
-            <button class="step-btn" onclick="stepOffset(10)">+</button>
-          </div>
-        </div>
-      </div>
+<div class="card acc on" id="aP"><button class="ah" onclick="togA('aP')"><div><span data-i="pts">캐릭터 파츠</span><span class="bdg" id="pB">0 / 12</span></div><span>▾</span></button>
+<div class="ab"><div class="seg"><button class="on" id="tB" onclick="sTab('body')" data-i="tC">캐릭터</button><button id="tM" onclick="sTab('mouth')" data-i="tE">표정</button><button id="tC" onclick="sTab('cust')" data-i="tK">커스텀 파츠</button></div>
+<div style="display:flex;gap:.4rem;flex-wrap:wrap">
+<div class="fb"><button class="pill p2" data-i="fol">폴더로 추가</button><input type="file" id="folIn" webkitdirectory directory multiple/></div>
+<div class="fb"><button class="pill p1" data-i="cus">직접 파츠 추가</button><input type="file" id="cusIn" accept="image/*" multiple/></div>
+<button class="pill" onclick="rstPts()" data-i="rst">초기화</button></div>
+<div id="bGrid" class="g3"></div><div id="cList" style="display:none;flex-direction:column;gap:.55rem"></div></div></div>
 
-      <div class="timeline-row">
-        <span id="curTimeText">00:00</span>
-        <input type="range" id="seekBar" min="0" max="100" step="0.01" value="0" />
-        <span id="totTimeText">00:00</span>
-      </div>
-    </div>
+<div class="card acc" id="aD"><button class="ah" onclick="togA('aD')"><div><span data-i="sd">캐릭터 크기 · 댄스 동작</span><span class="bdg" id="dB">100% · 바운스</span></div><span>▾</span></button>
+<div class="ab"><div class="row"><span data-i="zm">전체 크기 배율</span><strong id="zT">100%</strong></div>
+<input type="range" id="cZm" min="30" max="220" value="100" oninput="uDn()"/>
+<div class="row"><span data-i="dn">댄스 동작</span><select id="dMd" onchange="uDn()"><option value="bounce" data-i="dB">바운스</option><option value="step" data-i="dS">가볍게 스텝</option></select></div></div></div>
 
-    <div class="card accordion-card open" id="accParts">
-      <button class="acc-header" onclick="toggleAcc('accParts')">
-        <div class="acc-left">
-          <span data-i18n="charParts">캐릭터 파츠</span>
-          <span class="status-pill" id="partsBadge">0 / 12</span>
-        </div>
-        <span>▾</span>
-      </button>
-      <div class="acc-body">
-        <div class="seg-bar">
-          <button class="seg-btn active" id="tabBody" onclick="switchPartTab('body')" data-i18n="tabChar">캐릭터</button>
-          <button class="seg-btn" id="tabMouth" onclick="switchPartTab('mouth')" data-i18n="tabExpr">표정</button>
-          <button class="seg-btn" id="tabCustom" onclick="switchPartTab('custom')" data-i18n="tabCustom">커스텀 파츠</button>
-        </div>
+<div class="card acc" id="aB"><button class="ah" onclick="togA('aB')"><div><span data-i="bgT">스테이지 배경 설정</span><span class="bdg" id="bB">투명</span></div><span>▾</span></button>
+<div class="ab"><div class="seg"><button class="on" id="bTr" onclick="sBgM('transparent')" data-i="bTr">투명 (기본)</button><button id="bSo" onclick="sBgM('solid')" data-i="bSo">단색·크로마키</button><button id="bIm" onclick="sBgM('image')" data-i="bIm">배경 이미지</button></div>
+<div id="bgSP" style="display:none;flex-direction:column;gap:.5rem"><div class="chp">
+<button class="cp" onclick="sSol('#00ff00')"><span class="dot" style="background:#00ff00"></span>그린</button>
+<button class="cp" onclick="sSol('#0000ff')"><span class="dot" style="background:#0000ff"></span>블루</button>
+<button class="cp" onclick="sSol('#ffffff')"><span class="dot" style="background:#fff;border:1px solid #ccc"></span>화이트</button>
+<button class="cp" onclick="sSol('#111827')"><span class="dot" style="background:#111827"></span>다크</button></div>
+<div class="row"><span data-i="pCol">색상 선택</span><input type="color" class="cb" id="bgP" value="#00ff00" oninput="sSol(this.value)"/></div></div>
+<div id="bgIP" style="display:none;flex-direction:column;gap:.5rem"><div style="display:flex;gap:.4rem">
+<div class="fb" style="flex:1"><button class="pill p1" style="width:100%;justify-content:center" data-i="uBg">배경 이미지 불러오기</button><input type="file" id="bgIn" accept="image/*"/></div>
+<button class="pill" onclick="bgIm=null;bgX=0;bgY=0;bgS=1" data-i="rst">초기화</button></div>
+<span style="font-size:.75rem;color:var(--ts)" data-i="bTip">화면 드래그: 위치 이동 / 마우스 휠: 크기 조절</span></div></div></div>
 
-        <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
-          <div class="file-wrap">
-            <button class="pill-btn secondary" data-i18n="addFolder">폴더로 추가</button>
-            <input type="file" id="folderInput" webkitdirectory directory multiple />
-          </div>
-          <div class="file-wrap">
-            <button class="pill-btn primary" data-i18n="addCustom">직접 파츠 추가</button>
-            <input type="file" id="customInput" accept="image/*" multiple />
-          </div>
-          <button class="pill-btn" onclick="resetAllParts()" data-i18n="resetBtn">초기화</button>
-        </div>
+<div class="card acc" id="aS"><button class="ah" onclick="togA('aS')"><div><span data-i="spT">음악 반응형 오디오 스펙트럼</span><span class="bdg" id="sB">원형 헤일로</span></div><span>▾</span></button>
+<div class="ab"><div class="row"><label style="display:flex;align-items:center;gap:.4rem;font-weight:600"><input type="checkbox" id="spOn" checked/><span data-i="spS">스펙트럼 표시</span></label>
+<select id="spSt" onchange="document.getElementById('sB').textContent=this.options[this.selectedIndex].text"><option value="halo">원형 헤일로</option><option value="cap">대칭 캡슐</option><option value="wav">부드러운 파동</option></select></div>
+<div class="seg"><button class="on" id="spG" onclick="sSpC('gradient')" data-i="g2">투톤 그라데이션</button><button id="spO" onclick="sSpC('solid')" data-i="g1">단색</button></div>
+<label style="display:flex;align-items:center;gap:.4rem"><input type="checkbox" id="spGl" checked/><span data-i="gl">네온 글로우</span></label>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem">
+<div><div class="row"><span data-i="sn">반응 감도</span><span id="snV">1.8x</span></div><input type="range" id="spSn" min="0.5" max="4" step="0.1" value="1.8" style="width:100%" oninput="document.getElementById('snV').textContent=this.value+'x'"/></div>
+<div><div class="row"><span data-i="sz">스펙트럼 크기</span><span id="szV">100%</span></div><input type="range" id="spSz" min="50" max="180" value="100" style="width:100%" oninput="document.getElementById('szV').textContent=this.value+'%'"/></div></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem">
+<div style="display:flex;align-items:center;gap:.4rem"><input type="color" class="cb" id="sc1" value="#ffffff" oninput="document.getElementById('hx1').textContent=this.value"/><span id="hx1" style="font-size:.76rem">#ffffff</span></div>
+<div id="sc2W" style="display:flex;align-items:center;gap:.4rem"><input type="color" class="cb" id="sc2" value="#38bdf8" oninput="document.getElementById('hx2').textContent=this.value"/><span id="hx2" style="font-size:.76rem">#38bdf8</span></div></div>
+<div class="chp">
+<button class="cp" onclick="sSpP('#38bdf8','#fb7185')"><span class="dot" style="background:#38bdf8"></span>스카이·로즈</button>
+<button class="cp" onclick="sSpP('#a855f7','#34d399')"><span class="dot" style="background:#a855f7"></span>바이올렛·민트</button>
+<button class="cp" onclick="sSpP('#fb923c','#facc15')"><span class="dot" style="background:#fb923c"></span>선셋·골드</button>
+<button class="cp" onclick="sSpP('#22d3ee','#6366f1')"><span class="dot" style="background:#22d3ee"></span>시안·인디고</button>
+<button class="cp" onclick="sSpP('#fdba74','#e879f9')"><span class="dot" style="background:#fdba74"></span>피치·라벤더</button>
+<button class="cp" onclick="sSpP('#10b981','#2dd4bf')"><span class="dot" style="background:#10b981"></span>에메랄드·아쿠아</button></div></div></div>
 
-        <div id="basePartsArea" class="parts-grid"></div>
-        <div id="customPartsArea" style="display:none;flex-direction:column;gap:0.6rem;"></div>
-      </div>
-    </div>
+<div class="md" id="expM"><div class="mc"><div class="mh"><strong data-i="exT">영상 내보내기 · 화면 비율</strong><button class="sb" onclick="clsM('expM')">✕</button></div>
+<div class="mb"><div class="rg">
+<button class="rb on" id="r169" onclick="sRat(1280,720,'16:9','r169')">16:9 유튜브<br><small>1920×1080</small></button>
+<button class="rb" id="r916" onclick="sRat(720,1280,'9:16','r916')">9:16 쇼츠·릴스<br><small>1080×1920</small></button>
+<button class="rb" id="r11" onclick="sRat(1080,1080,'1:1','r11')">1:1 정사각형<br><small>1080×1080</small></button></div>
+<div class="bx"><div class="row"><label style="display:flex;align-items:center;gap:.4rem;font-weight:700"><input type="checkbox" id="wmOn"/><span data-i="wmS">워터마크 표시</span></label>
+<div class="fb"><button class="pill p2" style="padding:.28rem .65rem;font-size:.76rem" data-i="wmU">이미지 불러오기</button><input type="file" id="wmIn" accept="image/*"/></div></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem">
+<select id="wmMd"><option value="single">1개만 넣기</option><option value="pattern">패턴으로 넣기</option></select>
+<select onchange="sWmP(this.value)"><option value="86,90">우하단</option><option value="14,90">좌하단</option><option value="86,10">우상단</option><option value="14,10">좌상단</option><option value="50,50">정중앙</option></select></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem">
+<div><span style="font-size:.74rem">크기</span><input type="range" id="wmSc" min="15" max="200" value="60" style="width:100%"/></div>
+<div><span style="font-size:.74rem">투명도</span><input type="range" id="wmAl" min="10" max="100" value="55" style="width:100%"/></div></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem">
+<div><span style="font-size:.74rem">X (%)</span><input type="range" id="wmX" min="0" max="100" value="86" style="width:100%"/></div>
+<div><span style="font-size:.74rem">Y (%)</span><input type="range" id="wmY" min="0" max="100" value="90" style="width:100%"/></div></div></div></div>
+<div class="mf"><button class="pill p1" id="recB" onclick="togRec()" data-i="r1">녹화 시작 / 저장</button></div></div></div>
 
-    <div class="card accordion-card" id="accDance">
-      <button class="acc-header" onclick="toggleAcc('accDance')">
-        <div class="acc-left">
-          <span data-i18n="scaleDance">캐릭터 크기 · 댄스 동작</span>
-          <span class="status-pill" id="danceBadge">100% · 바운스</span>
-        </div>
-        <span>▾</span>
-      </button>
-      <div class="acc-body">
-        <div>
-          <div class="row-between">
-            <span data-i18n="masterZoom">전체 크기 배율</span>
-            <strong id="zoomLabel">100%</strong>
-          </div>
-          <input type="range" id="charZoom" min="30" max="220" value="100" style="width:100%;" oninput="updateDanceBadge()" />
-        </div>
-        <div class="row-between">
-          <span data-i18n="danceMode">댄스 동작</span>
-          <select id="danceMode" onchange="updateDanceBadge()">
-            <option value="bounce" data-i18n="danceBounce">바운스</option>
-            <option value="step" data-i18n="danceStep">가볍게 스텝</option>
-          </select>
-        </div>
-      </div>
-    </div>
+<div class="md" id="setM"><div class="mc"><div class="mh"><div><strong data-i="stT">환경 설정</strong><div style="font-size:.72rem;color:var(--ts)" data-i="stS">인터페이스 표시 옵션 (영상 내보내기에는 영향을 주지 않습니다)</div></div><button class="sb" onclick="clsM('setM')">✕</button></div>
+<div class="mb"><div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem">
+<div><span style="font-size:.76rem;font-weight:600" data-i="lg">언어 선택</span><select onchange="sLang(this.value)" style="width:100%;margin-top:.2rem"><option value="ko">한국어</option><option value="en">English</option><option value="ja">日本語</option></select></div>
+<div><span style="font-size:.76rem;font-weight:600" data-i="fs">글씨 크기 조절</span><select onchange="document.documentElement.style.setProperty('--fs',this.value)" style="width:100%;margin-top:.2rem"><option value="0.9">작게</option><option value="1" selected>보통</option><option value="1.12">크게</option></select></div></div>
+<div class="bx"><div class="row"><strong data-i="b1">버튼 1</strong><input type="color" class="cb" id="b1P" value="#4f46e5" oninput="sB1(this.value)"/></div><div class="chp">
+<button class="cp" onclick="sB1('#10b981')"><span class="dot" style="background:#10b981"></span>에메랄드</button>
+<button class="cp" onclick="sB1('#8b5cf6')"><span class="dot" style="background:#8b5cf6"></span>퍼플</button>
+<button class="cp" onclick="sB1('#f43f5e')"><span class="dot" style="background:#f43f5e"></span>로즈</button>
+<button class="cp" onclick="sB1('#0ea5e9')"><span class="dot" style="background:#0ea5e9"></span>스카이</button>
+<button class="cp" onclick="sB1('#4f46e5')"><span class="dot" style="background:#4f46e5"></span>인디고</button></div></div>
+<div class="bx"><div class="row"><strong data-i="b2">버튼 2</strong><input type="color" class="cb" id="b2P" value="#e2e8f0" oninput="sB2(this.value)"/></div><div class="chp">
+<button class="cp" onclick="sB2('#e2e8f0')">기본값</button><button class="cp" onclick="sB2('#d1fae5')">에메랄드</button><button class="cp" onclick="sB2('#ede9fe')">퍼플</button><button class="cp" onclick="sB2('#ffe4e6')">로즈</button></div></div>
+<div class="bx"><div class="row"><strong data-i="sb">사이트 배경 색상</strong><input type="color" class="cb" id="sbP" value="#f8fafc" oninput="sSB(this.value)"/></div><div class="chp">
+<button class="cp" onclick="sSB('#f8fafc')">기본값</button><button class="cp" onclick="sSB('#ecfdf5')">에메랄드</button><button class="cp" onclick="sSB('#f5f3ff')">퍼플</button><button class="cp" onclick="sSB('#1e293b')">다크</button></div></div>
+<div class="bx"><label style="display:flex;align-items:center;justify-content:space-between;cursor:pointer"><div><strong data-i="hcT">색대비 높이기</strong><div style="font-size:.72rem;color:var(--ts)" data-i="hcS">실제 내보내기에는 반영되지 않습니다</div></div><input type="checkbox" onchange="document.body.classList.toggle('hc',this.checked)"/></label></div></div>
+<div class="mf"><button class="pill p1" onclick="clsM('setM')" data-i="cl">닫기</button></div></div></div>`;
+let lang="ko",tab="body";
+const BK=["head","body","arm_l","arm_r","leg_l","leg_r"],MK=["a","e","i","o","u","n"],AK=[...BK,...MK];
+const pMap={},cList=[];
+const cv=document.getElementById("cv"),ctx=cv.getContext("2d");
+let bgM="transparent",bgC="#00ff00",bgIm=null,bgX=0,bgY=0,bgS=1,spC="gradient",wmIm=null;
+let acx=null,abuf=null,src=null,ana=null,mdest=null,play=false,stTs=0,pOff=0,dur=0,notes=[],rec=null,chunks=[];
 
-<body>
-  <button id="restoreUiBtn" class="pill-btn primary" onclick="toggleCleanUi()" data-i18n="restoreUi">UI 보이기</button>
-  <div class="app-container">
-    <div class="stage-box">
-      <div class="top-floating">
-        <button class="pill-btn" onclick="toggleCleanUi()" data-i18n="hideUi">UI 지우기</button>
-        <button class="pill-btn" onclick="openModal('exportModal')" id="exportTopBtn">영상 내보내기 (16:9)</button>
-        <button class="pill-btn icon-circle" onclick="openModal('settingsModal')" title="Settings">⚙️</button>
-      </div>
-      <canvas id="stageCanvas" width="1280" height="720"></canvas>
-    </div>
-
-    <div class="card transport-card">
-      <div class="transport-top">
-        <div style="display:flex;gap:0.45rem;flex-wrap:wrap;align-items:center;">
-          <div class="file-wrap">
-            <button class="pill-btn secondary" data-i18n="loadAudio">음악 불러오기</button>
-            <input type="file" id="audioInput" accept="audio/*" />
-          </div>
-          <div class="file-wrap">
-            <button class="pill-btn secondary" data-i18n="loadScore">UST/MIDI 불러오기</button>
-            <input type="file" id="scoreInput" accept=".ust,.mid,.midi" />
-          </div>
-          <span id="statusLabel" style="font-size:0.78rem;color:var(--text-sub);"></span>
-        </div>
-
-        <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
-          <button class="play-circle" id="playBtn" onclick="togglePlay()">▶</button>
-          <button class="pill-btn icon-circle" onclick="restartPlayback()" title="Restart">↺</button>
-          <div class="offset-group">
-            <span data-i18n="syncOffset">싱크 오프셋</span>
-            <button class="step-btn" onclick="stepOffset(-10)">-</button>
-            <input type="number" id="syncOffset" value="0" step="10" />
-            <span>ms</span>
-            <button class="step-btn" onclick="stepOffset(10)">+</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="timeline-row">
-        <span id="curTimeText">00:00</span>
-        <input type="range" id="seekBar" min="0" max="100" step="0.01" value="0" />
-        <span id="totTimeText">00:00</span>
-      </div>
-    </div>
-
-    <div class="card accordion-card open" id="accParts">
-      <button class="acc-header" onclick="toggleAcc('accParts')">
-        <div class="acc-left">
-          <span data-i18n="charParts">캐릭터 파츠</span>
-          <span class="status-pill" id="partsBadge">0 / 12</span>
-        </div>
-        <span>▾</span>
-      </button>
-      <div class="acc-body">
-        <div class="seg-bar">
-          <button class="seg-btn active" id="tabBody" onclick="switchPartTab('body')" data-i18n="tabChar">캐릭터</button>
-          <button class="seg-btn" id="tabMouth" onclick="switchPartTab('mouth')" data-i18n="tabExpr">표정</button>
-          <button class="seg-btn" id="tabCustom" onclick="switchPartTab('custom')" data-i18n="tabCustom">커스텀 파츠</button>
-        </div>
-
-        <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
-          <div class="file-wrap">
-            <button class="pill-btn secondary" data-i18n="addFolder">폴더로 추가</button>
-            <input type="file" id="folderInput" webkitdirectory directory multiple />
-          </div>
-          <div class="file-wrap">
-            <button class="pill-btn primary" data-i18n="addCustom">직접 파츠 추가</button>
-            <input type="file" id="customInput" accept="image/*" multiple />
-          </div>
-          <button class="pill-btn" onclick="resetAllParts()" data-i18n="resetBtn">초기화</button>
-        </div>
-
-        <div id="basePartsArea" class="parts-grid"></div>
-        <div id="customPartsArea" style="display:none;flex-direction:column;gap:0.6rem;"></div>
-      </div>
-    </div>
-
-    <div class="card accordion-card" id="accDance">
-      <button class="acc-header" onclick="toggleAcc('accDance')">
-        <div class="acc-left">
-          <span data-i18n="scaleDance">캐릭터 크기 · 댄스 동작</span>
-          <span class="status-pill" id="danceBadge">100% · 바운스</span>
-        </div>
-        <span>▾</span>
-      </button>
-      <div class="acc-body">
-        <div>
-          <div class="row-between">
-            <span data-i18n="masterZoom">전체 크기 배율</span>
-            <strong id="zoomLabel">100%</strong>
-          </div>
-          <input type="range" id="charZoom" min="30" max="220" value="100" style="width:100%;" oninput="updateDanceBadge()" />
-        </div>
-        <div class="row-between">
-          <span data-i18n="danceMode">댄스 동작</span>
-          <select id="danceMode" onchange="updateDanceBadge()">
-            <option value="bounce" data-i18n="danceBounce">바운스</option>
-            <option value="step" data-i18n="danceStep">가볍게 스텝</option>
-          </select>
-        </div>
-      </div>
-    </div>
-
-    <div class="card accordion-card" id="accBg">
-      <button class="acc-header" onclick="toggleAcc('accBg')">
-        <div class="acc-left"><span data-i18n="bgTitle">스테이지 배경 설정</span><span class="status-pill" id="bgBadge">투명</span></div>
-        <span>▾</span>
-      </button>
-      <div class="acc-body">
-        <div class="seg-bar">
-          <button class="seg-btn active" id="bgTabTrans" onclick="setBgMode('transparent')" data-i18n="bgTrans">투명 (기본)</button>
-          <button class="seg-btn" id="bgTabSolid" onclick="setBgMode('solid')" data-i18n="bgSolid">단색·크로마키</button>
-          <button class="seg-btn" id="bgTabImg" onclick="setBgMode('image')" data-i18n="bgImg">배경 이미지</button>
-        </div>
-        <div id="bgSolidPanel" style="display:none;flex-direction:column;gap:0.55rem;">
-          <div class="preset-row">
-            <button class="preset-pill" onclick="setSolidColor('#00ff00')"><span class="dot-swatch" style="background:#00ff00;"></span>그린</button>
-            <button class="preset-pill" onclick="setSolidColor('#0000ff')"><span class="dot-swatch" style="background:#0000ff;"></span>블루</button>
-            <button class="preset-pill" onclick="setSolidColor('#ffffff')"><span class="dot-swatch" style="background:#ffffff;border:1px solid #ccc;"></span>화이트</button>
-            <button class="preset-pill" onclick="setSolidColor('#111827')"><span class="dot-swatch" style="background:#111827;"></span>다크</button>
-          </div>
-          <div class="row-between"><span data-i18n="pickColor">색상 선택</span><input type="color" class="single-box" id="bgColorPicker" value="#00ff00" oninput="setSolidColor(this.value)" /></div>
-        </div>
-        <div id="bgImgPanel" style="display:none;flex-direction:column;gap:0.55rem;">
-          <div style="display:flex;gap:0.45rem;">
-            <div class="file-wrap" style="flex:1;"><button class="pill-btn primary" style="width:100%;justify-content:center;" data-i18n="uploadBg">배경 이미지 불러오기</button><input type="file" id="bgImageInput" accept="image/*" /></div>
-            <button class="pill-btn" onclick="resetBgImage()" data-i18n="resetBtn">초기화</button>
-          </div>
-          <span style="font-size:0.76rem;color:var(--text-sub);" data-i18n="bgDragTip">화면 드래그: 위치 이동 / 마우스 휠: 크기 조절</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="card accordion-card" id="accSpec">
-      <button class="acc-header" onclick="toggleAcc('accSpec')">
-        <div class="acc-left"><span data-i18n="specTitle">음악 반응형 오디오 스펙트럼</span><span class="status-pill" id="specBadge">원형 헤일로</span></div>
-        <span>▾</span>
-      </button>
-      <div class="acc-body">
-        <div class="row-between">
-          <label style="display:flex;align-items:center;gap:0.4rem;cursor:pointer;font-weight:600;"><input type="checkbox" id="specEnabled" checked /><span data-i18n="specShow">스펙트럼 표시</span></label>
-          <select id="specStyle" onchange="document.getElementById('specBadge').textContent=this.options[this.selectedIndex].text">
-            <option value="halo">원형 헤일로</option>
-            <option value="capsule">대칭 캡슐</option>
-            <option value="wave">부드러운 파동</option>
-          </select>
-        </div>
-        <div class="seg-bar">
-          <button class="seg-btn active" id="specGradBtn" onclick="setSpecColorMode('gradient')" data-i18n="twoTone">투톤 그라데이션</button>
-          <button class="seg-btn" id="specSolidBtn" onclick="setSpecColorMode('solid')" data-i18n="oneTone">단색</button>
-        </div>
-        <label style="display:flex;align-items:center;gap:0.4rem;cursor:pointer;"><input type="checkbox" id="specGlow" checked /><span data-i18n="neonGlow">네온 글로우</span></label>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
-          <div><div class="row-between"><span data-i18n="sensitivity">반응 감도</span><span id="sensVal">1.8x</span></div><input type="range" id="specSens" min="0.5" max="4" step="0.1" value="1.8" style="width:100%;" oninput="document.getElementById('sensVal').textContent=this.value+'x'" /></div>
-          <div><div class="row-between"><span data-i18n="specSize">스펙트럼 크기</span><span id="specSizeVal">100%</span></div><input type="range" id="specSize" min="50" max="180" value="100" style="width:100%;" oninput="document.getElementById('specSizeVal').textContent=this.value+'%'" /></div>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.65rem;">
-          <div style="display:flex;align-items:center;gap:0.45rem;"><input type="color" class="single-box" id="specCol1" value="#ffffff" oninput="document.getElementById('hex1').textContent=this.value" /><span id="hex1" style="font-size:0.78rem;">#ffffff</span></div>
-          <div id="specCol2Wrap" style="display:flex;align-items:center;gap:0.45rem;"><input type="color" class="single-box" id="specCol2" value="#38bdf8" oninput="document.getElementById('hex2').textContent=this.value" /><span id="hex2" style="font-size:0.78rem;">#38bdf8</span></div>
-        </div>
-        <div class="preset-row">
-          <button class="preset-pill" onclick="setSpecPreset('#38bdf8','#fb7185')"><span class="dot-swatch" style="background:#38bdf8;"></span>스카이·로즈</button>
-          <button class="preset-pill" onclick="setSpecPreset('#a855f7','#34d399')"><span class="dot-swatch" style="background:#a855f7;"></span>바이올렛·민트</button>
-          <button class="preset-pill" onclick="setSpecPreset('#fb923c','#facc15')"><span class="dot-swatch" style="background:#fb923c;"></span>선셋·골드</button>
-          <button class="preset-pill" onclick="setSpecPreset('#22d3ee','#6366f1')"><span class="dot-swatch" style="background:#22d3ee;"></span>시안·인디고</button>
-          <button class="preset-pill" onclick="setSpecPreset('#fdba74','#e879f9')"><span class="dot-swatch" style="background:#fdba74;"></span>피치·라벤더</button>
-          <button class="preset-pill" onclick="setSpecPreset('#10b981','#2dd4bf')"><span class="dot-swatch" style="background:#10b981;"></span>에메랄드·아쿠아</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="exportModal">
-    <div class="modal-card">
-      <div class="modal-head"><strong data-i18n="exportTitle">영상 내보내기 · 화면 비율</strong><button class="del-circle" onclick="closeModal('exportModal')">✕</button></div>
-      <div class="modal-body">
-        <div class="ratio-grid">
-          <button class="ratio-btn active" id="r169" onclick="selectRatio(1280,720,'16:9','r169')">16:9 유튜브<br><small>1920×1080</small></button>
-          <button class="ratio-btn" id="r916" onclick="selectRatio(720,1280,'9:16','r916')">9:16 쇼츠·릴스<br><small>1080×1920</small></button>
-          <button class="ratio-btn" id="r11" onclick="selectRatio(1080,1080,'1:1','r11')">1:1 정사각형<br><small>1080×1080</small></button>
-        </div>
-        <div class="setting-box">
-          <div class="row-between">
-            <label style="display:flex;align-items:center;gap:0.4rem;font-weight:700;cursor:pointer;"><input type="checkbox" id="wmEnabled" /><span data-i18n="wmShow">워터마크 표시</span></label>
-            <div class="file-wrap"><button class="pill-btn secondary" style="padding:0.3rem 0.7rem;font-size:0.78rem;" data-i18n="wmUpload">이미지 불러오기</button><input type="file" id="wmInput" accept="image/*" /></div>
-          </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;">
-            <select id="wmMode"><option value="single">1개만 넣기</option><option value="pattern">패턴으로 넣기</option></select>
-            <select onchange="applyWmPos(this.value)"><option value="86,90">우하단</option><option value="14,90">좌하단</option><option value="86,10">우상단</option><option value="14,10">좌상단</option><option value="50,50">정중앙</option></select>
-          </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.65rem;">
-            <div><span style="font-size:0.75rem;">크기</span><input type="range" id="wmScale" min="15" max="200" value="60" style="width:100%;" /></div>
-            <div><span style="font-size:0.75rem;">투명도</span><input type="range" id="wmAlpha" min="10" max="100" value="55" style="width:100%;" /></div>
-          </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.65rem;">
-            <div><span style="font-size:0.75rem;">X (%)</span><input type="range" id="wmX" min="0" max="100" value="86" style="width:100%;" /></div>
-            <div><span style="font-size:0.75rem;">Y (%)</span><input type="range" id="wmY" min="0" max="100" value="90" style="width:100%;" /></div>
-          </div>
-        </div>
-      </div>
-      <div class="modal-foot"><button class="pill-btn primary" id="recordBtn" onclick="toggleRecording()" data-i18n="startRec">녹화 시작 / 저장</button></div>
-    </div>
-  </div>
-  <div class="modal-overlay" id="settingsModal">
-    <div class="modal-card">
-      <div class="modal-head">
-        <div><strong data-i18n="settingsTitle">환경 설정</strong><div style="font-size:0.74rem;color:var(--text-sub);" data-i18n="settingsSub">인터페이스 표시 옵션 (영상 내보내기에는 영향을 주지 않습니다)</div></div>
-        <button class="del-circle" onclick="closeModal('settingsModal')">✕</button>
-      </div>
-      <div class="modal-body">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.65rem;">
-          <div><span style="font-size:0.78rem;font-weight:600;" data-i18n="langLabel">언어 선택</span><select id="langSelect" onchange="applyLang(this.value)" style="width:100%;margin-top:0.25rem;"><option value="ko">한국어</option><option value="en">English</option><option value="ja">日本語</option></select></div>
-          <div><span style="font-size:0.78rem;font-weight:600;" data-i18n="fontLabel">글씨 크기 조절</span><select onchange="document.documentElement.style.setProperty('--font-scale',this.value)" style="width:100%;margin-top:0.25rem;"><option value="0.9">작게</option><option value="1" selected>보통</option><option value="1.12">크게</option></select></div>
-        </div>
-        <div class="setting-box">
-          <div class="row-between"><strong data-i18n="btn1Label">버튼 1</strong><input type="color" class="single-box" id="btn1Pick" value="#4f46e5" oninput="setBtn1(this.value)" /></div>
-          <div class="preset-row">
-            <button class="preset-pill" onclick="setBtn1('#10b981')"><span class="dot-swatch" style="background:#10b981;"></span>에메랄드</button>
-            <button class="preset-pill" onclick="setBtn1('#8b5cf6')"><span class="dot-swatch" style="background:#8b5cf6;"></span>퍼플</button>
-            <button class="preset-pill" onclick="setBtn1('#f43f5e')"><span class="dot-swatch" style="background:#f43f5e;"></span>로즈</button>
-            <button class="preset-pill" onclick="setBtn1('#0ea5e9')"><span class="dot-swatch" style="background:#0ea5e9;"></span>스카이</button>
-            <button class="preset-pill" onclick="setBtn1('#475569')"><span class="dot-swatch" style="background:#475569;"></span>슬레이트</button>
-            <button class="preset-pill" onclick="setBtn1('#4f46e5')"><span class="dot-swatch" style="background:#4f46e5;"></span>인디고</button>
-          </div>
-        </div>
-        <div class="setting-box">
-          <div class="row-between"><strong data-i18n="btn2Label">버튼 2</strong><input type="color" class="single-box" id="btn2Pick" value="#e2e8f0" oninput="setBtn2(this.value)" /></div>
-          <div class="preset-row">
-            <button class="preset-pill" onclick="setBtn2('#e2e8f0')">기본값</button>
-            <button class="preset-pill" onclick="setBtn2('#d1fae5')">에메랄드</button>
-            <button class="preset-pill" onclick="setBtn2('#ede9fe')">퍼플</button>
-            <button class="preset-pill" onclick="setBtn2('#ffe4e6')">로즈</button>
-            <button class="preset-pill" onclick="setBtn2('#e0f2fe')">스카이</button>
-          </div>
-        </div>
-        <div class="setting-box">
-          <div class="row-between"><strong data-i18n="siteBgLabel">사이트 배경 색상</strong><input type="color" class="single-box" id="siteBgPick" value="#f8fafc" oninput="setSiteBg(this.value)" /></div>
-          <div class="preset-row">
-            <button class="preset-pill" onclick="setSiteBg('#f8fafc')">기본값</button>
-            <button class="preset-pill" onclick="setSiteBg('#ecfdf5')">에메랄드</button>
-            <button class="preset-pill" onclick="setSiteBg('#f5f3ff')">퍼플</button>
-            <button class="preset-pill" onclick="setSiteBg('#fff1f2')">로즈</button>
-            <button class="preset-pill" onclick="setSiteBg('#f0f9ff')">스카이</button>
-            <button class="preset-pill" onclick="setSiteBg('#1e293b')">다크</button>
-          </div>
-        </div>
-        <div class="setting-box">
-          <label style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
-            <div><strong data-i18n="contrastTitle">색대비 높이기</strong><div style="font-size:0.74rem;color:var(--text-sub);" data-i18n="contrastSub">실제 내보내기에는 반영되지 않습니다</div></div>
-            <input type="checkbox" onchange="document.body.classList.toggle('high-contrast',this.checked)" />
-          </label>
-        </div>
-      </div>
-      <div class="modal-foot"><button class="pill-btn primary" onclick="closeModal('settingsModal')" data-i18n="closeBtn">닫기</button></div>
-    </div>
-  </div>
-
-  <script>
-    const I18N = {
-      ko: {
-        restoreUi:"UI 보이기", hideUi:"UI 지우기", loadAudio:"음악 불러오기", loadScore:"UST/MIDI 불러오기", syncOffset:"싱크 오프셋",
-        charParts:"캐릭터 파츠", tabChar:"캐릭터", tabExpr:"표정", tabCustom:"커스텀 파츠", addFolder:"폴더로 추가", addCustom:"직접 파츠 추가", resetBtn:"초기화",
-        scaleDance:"캐릭터 크기 · 댄스 동작", masterZoom:"전체 크기 배율", danceMode:"댄스 동작", danceBounce:"바운스", danceStep:"가볍게 스텝",
-        bgTitle:"스테이지 배경 설정", bgTrans:"투명 (기본)", bgSolid:"단색·크로마키", bgImg:"배경 이미지", pickColor:"색상 선택", uploadBg:"배경 이미지 불러오기", bgDragTip:"화면 드래그: 위치 이동 / 마우스 휠: 크기 조절",
-        specTitle:"음악 반응형 오디오 스펙트럼", specShow:"스펙트럼 표시", twoTone:"투톤 그라데이션", oneTone:"단색", neonGlow:"네온 글로우", sensitivity:"반응 감도", specSize:"스펙트럼 크기",
-        exportTitle:"영상 내보내기 · 화면 비율", wmShow:"워터마크 표시", wmUpload:"이미지 불러오기", startRec:"녹화 시작 / 저장", stopRec:"녹화 중지 및 저장",
-        settingsTitle:"환경 설정", settingsSub:"인터페이스 표시 옵션 (영상 내보내기에는 영향을 주지 않습니다)", langLabel:"언어 선택", fontLabel:"글씨 크기 조절",
-        btn1Label:"버튼 1", btn2Label:"버튼 2", siteBgLabel:"사이트 배경 색상", contrastTitle:"색대비 높이기", contrastSub:"실제 내보내기에는 반영되지 않습니다", closeBtn:"닫기",
-        changeBtn:"변경", head:"머리", body:"몸통", arm_l:"왼팔", arm_r:"오른팔", leg_l:"왼다리", leg_r:"오른다리", a:"입 a", e:"입 e", i:"입 i", o:"입 o", u:"입 u", n:"입 n"
-      },
-      en: {
-        restoreUi:"Show UI", hideUi:"Hide UI", loadAudio:"Load Audio", loadScore:"Load UST/MIDI", syncOffset:"Sync Offset",
-        charParts:"Character Parts", tabChar:"Character", tabExpr:"Expression", tabCustom:"Custom Parts", addFolder:"Add Folder", addCustom:"Add Custom Part", resetBtn:"Reset",
-        scaleDance:"Scale · Dance Motion", masterZoom:"Master Scale", danceMode:"Dance Motion", danceBounce:"Bounce", danceStep:"Light Step",
-        bgTitle:"Stage Background", bgTrans:"Transparent", bgSolid:"Solid · Chroma", bgImg:"Background Image", pickColor:"Pick Color", uploadBg:"Upload Background", bgDragTip:"Drag canvas: Move / Mouse wheel: Zoom",
-        specTitle:"Audio Reactive Spectrum", specShow:"Show Spectrum", twoTone:"Two-Tone Gradient", oneTone:"Solid Color", neonGlow:"Neon Glow", sensitivity:"Sensitivity", specSize:"Spectrum Size",
-        exportTitle:"Video Export · Aspect Ratio", wmShow:"Show Watermark", wmUpload:"Upload Image", startRec:"Start Recording", stopRec:"Stop & Save Video",
-        settingsTitle:"Settings", settingsSub:"Interface preferences (does not affect exported video)", langLabel:"Language", fontLabel:"Font Size",
-        btn1Label:"Button 1", btn2Label:"Button 2", siteBgLabel:"Site Background", contrastTitle:"High Contrast", contrastSub:"Does not affect exported video", closeBtn:"Close",
-        changeBtn:"Change", head:"Head", body:"Body", arm_l:"Left Arm", arm_r:"Right Arm", leg_l:"Left Leg", leg_r:"Right Leg", a:"Mouth a", e:"Mouth e", i:"Mouth i", o:"Mouth o", u:"Mouth u", n:"Mouth n"
-      },
-      ja: {
-        restoreUi:"UI表示", hideUi:"UI非表示", loadAudio:"音楽読込", loadScore:"UST/MIDI読込", syncOffset:"シンク調整",
-        charParts:"キャラクターパーツ", tabChar:"キャラクター", tabExpr:"表情", tabCustom:"カスタムパーツ", addFolder:"フォルダ追加", addCustom:"パーツ追加", resetBtn:"リセット",
-        scaleDance:"サイズ · ダンス動作", masterZoom:"全体倍率", danceMode:"ダンス動作", danceBounce:"バウンス", danceStep:"軽いステップ",
-        bgTitle:"ステージ背景設定", bgTrans:"透明 (基本)", bgSolid:"単色·クロマキー", bgImg:"背景画像", pickColor:"色選択", uploadBg:"背景画像読込", bgDragTip:"画面ドラッグ: 移動 / ホイール: サイズ調整",
-        specTitle:"オーディオスペクトラム", specShow:"スペクトラム表示", twoTone:"ツートーン", oneTone:"単色", neonGlow:"ネオングロー", sensitivity:"反応感度", specSize:"サイズ",
-        exportTitle:"動画書き出し · 画面比率", wmShow:"透かし表示", wmUpload:"画像読込", startRec:"録画開始 / 保存", stopRec:"録画停止・保存",
-        settingsTitle:"環境設定", settingsSub:"インターフェース設定（書き出し動画には影響しません）", langLabel:"言語選択", fontLabel:"文字サイズ",
-        btn1Label:"ボタン 1", btn2Label:"ボタン 2", siteBgLabel:"サイト背景色", contrastTitle:"コントラスト強調", contrastSub:"書き出し動画には反映されません", closeBtn:"閉じる",
-        changeBtn:"変更", head:"頭", body:"胴体", arm_l:"左腕", arm_r:"右腕", leg_l:"左足", leg_r:"右足", a:"口 a", e:"口 e", i:"口 i", o:"口 o", u:"口 u", n:"口 n"
-      }
-    };
-
-    let curLang = "ko";
-    let activePartTab = "body";
-    const BODY_KEYS = ["head", "body", "arm_l", "arm_r", "leg_l", "leg_r"];
-    const MOUTH_KEYS = ["a", "e", "i", "o", "u", "n"];
-    const ALL_KEYS = [...BODY_KEYS, ...MOUTH_KEYS];
-    const partsMap = {};
-    const customParts = [];
-    const canvas = document.getElementById("stageCanvas");
-    const ctx = canvas.getContext("2d");
-    let bgMode = "transparent", bgColor = "#00ff00", bgImg = null, bgX = 0, bgY = 0, bgScale = 1;
-    let specColorMode = "gradient", wmImg = null, curRatioLabel = "16:9";
-    let audioCtx = null, audioBuf = null, srcNode = null, analyser = null, mediaDest = null;
-    let isPlaying = false, startTs = 0, pauseOff = 0, duration = 0, notes = [];
-    let recorder = null, recChunks = [];
-
-    function preloadDefaultParts() {
-      ALL_KEYS.forEach((k) => {
-        const img = new Image();
-        img.onload = () => { partsMap[k] = img; renderPartsUI(); };
-        img.onerror = () => {};
-        img.src = `./parts/${k}.png`;
-      });
-    }
-
-    function readImgFile(file, cb) {
-      if (!file) return;
-      const r = new FileReader();
-      r.onload = (e) => { const im = new Image(); im.onload = () => cb(im); im.src = e.target.result; };
-      r.readAsDataURL(file);
-    }
-
-    function switchPartTab(tab) {
-      activePartTab = tab;
-      document.getElementById("tabBody").classList.toggle("active", tab === "body");
-      document.getElementById("tabMouth").classList.toggle("active", tab === "mouth");
-      document.getElementById("tabCustom").classList.toggle("active", tab === "custom");
-      renderPartsUI();
-    }
-
-    function renderPartsUI() {
-      const loadedCnt = ALL_KEYS.filter((k) => partsMap[k]).length;
-      document.getElementById("partsBadge").textContent = `${loadedCnt} / 12`;
-      const baseArea = document.getElementById("basePartsArea");
-      const custArea = document.getElementById("customPartsArea");
-      if (activePartTab === "custom") {
-        baseArea.style.display = "none";
-        custArea.style.display = "flex";
-        custArea.innerHTML = "";
-        customParts.forEach((p, idx) => {
-          const div = document.createElement("div");
-          div.className = "custom-item";
-          div.innerHTML = `
-            <div class="row-between">
-              <strong>${p.name}</strong>
-              <div style="display:flex;gap:0.3rem;align-items:center;">
-                <input type="checkbox" ${p.visible ? "checked" : ""} onchange="customParts[${idx}].visible=this.checked" />
-                <button class="step-btn" onclick="moveCustom(${idx},-1)">↑</button>
-                <button class="step-btn" onclick="moveCustom(${idx},1)">↓</button>
-                <button class="del-circle" onclick="delCustom(${idx})">✕</button>
-              </div>
-            </div>
-            <div class="row-between">
-              <select onchange="customParts[${idx}].layer=this.value">
-                <option value="back" ${p.layer==="back"?"selected":""}>전체 맨 뒤</option>
-                <option value="behindBody" ${p.layer==="behindBody"?"selected":""}>몸통 뒤</option>
-                <option value="mid" ${p.layer==="mid"?"selected":""}>몸통·머리 사이</option>
-                <option value="front" ${p.layer==="front"?"selected":""}>맨 앞</option>
-              </select>
-              <span>${Math.round(p.scale * 100)}%</span>
-              <input type="range" min="20" max="250" value="${Math.round(p.scale * 100)}" oninput="customParts[${idx}].scale=this.value/100;renderPartsUI()" style="flex:1;" />
-            </div>`;
-          custArea.appendChild(div);
-        });
-      } else {
-        baseArea.style.display = "grid";
-        custArea.style.display = "none";
-        baseArea.innerHTML = "";
-        const keys = activePartTab === "body" ? BODY_KEYS : MOUTH_KEYS;
-        keys.forEach((k) => {
-          const im = partsMap[k];
-          const card = document.createElement("div");
-          card.className = "part-card";
-          card.innerHTML = `
-            <div class="part-card-top">
-              <span>${I18N[curLang][k] || k}</span>
-              ${im ? `<span class="res-badge">${im.width}×${im.height}</span>` : ""}
-            </div>
-            <div class="part-preview">${im ? `<img src="${im.src}" />` : ""}</div>
-            <div class="part-actions">
-              <div class="file-wrap">
-                <button class="pill-btn secondary change-btn">${I18N[curLang].changeBtn}</button>
-                <input type="file" accept="image/*" onchange="setSinglePart('${k}',this.files[0])" />
-              </div>
-              <button class="del-circle" onclick="delete partsMap['${k}'];renderPartsUI()">✕</button>
-            </div>`;
-          baseArea.appendChild(card);
-        });
-      }
-    }
-    function setSinglePart(k, file) { readImgFile(file, (im) => { partsMap[k] = im; renderPartsUI(); }); }
-    function moveCustom(i, d) { if (i+d>=0 && i+d<customParts.length) { [customParts[i],customParts[i+d]]=[customParts[i+d],customParts[i]]; renderPartsUI(); } }
-    function delCustom(i) { customParts.splice(i, 1); renderPartsUI(); }
-    function resetAllParts() { ALL_KEYS.forEach((k) => delete partsMap[k]); customParts.length = 0; renderPartsUI(); }
-
-    document.getElementById("folderInput").addEventListener("change", (e) => {
-      Array.from(e.target.files || []).forEach((f) => {
-        if (!f.type.startsWith("image/")) return;
-        const base = f.name.toLowerCase().replace(/\.[^/.]+$/, "");
-        const mk = ALL_KEYS.find((k) => base === k || base.endsWith("_" + k));
-        readImgFile(f, (im) => {
-          if (mk) { partsMap[mk] = im; renderPartsUI(); }
-          else { customParts.push({ name: f.name, img: im, x: 0, y: 0, scale: 1, layer: "front", visible: true }); renderPartsUI(); }
-        });
-      });
-    });
-
-    document.getElementById("customInput").addEventListener("change", (e) => {
-      Array.from(e.target.files || []).forEach((f) => {
-        readImgFile(f, (im) => { customParts.push({ name: f.name, img: im, x: 0, y: 0, scale: 1, layer: "front", visible: true }); switchPartTab("custom"); });
-      });
-    });
-
-    document.getElementById("audioInput").addEventListener("change", async (e) => {
-      const f = e.target.files[0]; if (!f) return;
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      audioBuf = await audioCtx.decodeAudioData(await f.arrayBuffer());
-      duration = Math.max(duration, audioBuf.duration);
-      document.getElementById("seekBar").max = duration;
-      document.getElementById("statusLabel").textContent = f.name;
-    });
-
-    document.getElementById("scoreInput").addEventListener("change", async (e) => {
-      const f = e.target.files[0]; if (!f) return;
-      const buf = await f.arrayBuffer();
-      if (f.name.toLowerCase().endsWith(".ust")) parseUST(buf); else parseMIDI(buf);
-      if (notes.length) { duration = Math.max(duration, notes[notes.length - 1].end + 0.5); document.getElementById("seekBar").max = duration; }
-      document.getElementById("statusLabel").textContent = `${f.name} (${notes.length})`;
-    });
-
-    function toVowel(lyr) {
-      const s = (lyr || "").replace(/^[a-zA-Z\-]+\s+/, "").toLowerCase();
-      if (/[あかさたなハマヤラワがざだばぱぁゃ]|a/.test(s)) return "a";
-      if (/[いきしちにひみりぎじぢびぴぃ]|i/.test(s)) return "i";
-      if (/[うくすつぬふむゆるぐずづぶぷぅゅ]|u/.test(s)) return "u";
-      if (/[えけせてねへめれげぜでべぺぇ]|e/.test(s)) return "e";
-      if (/[おこそとのほもよろをごぞどぼぽぉょ]|o/.test(s)) return "o";
-      return "n";
-    }
-
-    function parseUST(buf) {
-      let txt = new TextDecoder("utf-8").decode(buf);
-      if (txt.includes("\uFFFD")) txt = new TextDecoder("shift-jis").decode(buf);
-      let bpm = 120, t = 0, len = 0, lyr = "", active = false; notes = [];
-      for (const line of txt.split(/\r?\n/)) {
-        if (line.startsWith("Tempo=")) bpm = parseFloat(line.split("=")[1]) || 120;
-        if (line.startsWith("[#")) {
-          if (active && len > 0) { const sec = (len / 480) * (60 / bpm); if (lyr !== "R" && lyr !== "r") notes.push({ start: t, end: t + sec, vowel: toVowel(lyr) }); t += sec; }
-          active = /^\[#\d+\]/.test(line); len = 0; lyr = "";
-        } else if (active) {
-          if (line.startsWith("Length=")) len = parseFloat(line.split("=")[1]) || 0;
-          if (line.startsWith("Lyric=")) lyr = line.split("=")[1].trim();
-        }
-      }
-    }
-
-        ctx.closePath(); ctx.moveTo(cx + baseR, cy); ctx.arc(cx, cy, baseR, 0, Math.PI * 2, true); ctx.fill();
-      }
-      ctx.restore();
-    }
-
-    function drawCharacter(t) {
-      const zoom = parseFloat(document.getElementById("charZoom").value) / 100;
-      const mode = document.getElementById("danceMode").value;
-      const ph = isPlaying ? t * (mode === "step" ? 2.2 : 4.2) * Math.PI : 0;
-      let px = 0, py = 0, tilt = 0, nod = 0, sq = 1;
-      if (isPlaying) {
-        if (mode === "bounce") { const b = Math.abs(Math.sin(ph)); py = b * 10; sq = 1 - b * 0.03; nod = Math.sin(ph * 2) * 0.04; }
-        else { const s = Math.sin(ph * 0.5); px = s * 16; py = Math.abs(Math.cos(ph * 0.5)) * 6; tilt = s * 0.035; nod = Math.sin(ph) * 0.02; }
-      }
-      const st = t + (parseFloat(document.getElementById("syncOffset").value) || 0) / 1000;
-      const act = isPlaying ? notes.find((n) => st >= n.start && st <= n.end) : null;
-      const vw = act ? act.vowel : "n";
-      const ref = partsMap.body || partsMap.head || partsMap.leg_l || Object.values(partsMap)[0];
-      const bw = ref ? ref.width : 804, bh = ref ? ref.height : 889;
-      const fit = ((canvas.height * 0.86) / bh) * zoom;
-      const cx = canvas.width / 2, cy = canvas.height / 2 + 20;
-      const drawP = (im, ox = 0, oy = 0, rot = 0, sy = 1) => {
-        if (!im) return;
-        ctx.save(); ctx.translate(cx + ox, cy + oy); ctx.rotate(rot); ctx.scale(fit, fit * sy);
-        ctx.drawImage(im, -bw / 2, -bh / 2, bw, bh); ctx.restore();
-      };
-      const drawC = (ly) => customParts.filter((p) => p.visible && p.layer === ly).forEach((p) => {
-        ctx.save(); ctx.translate(cx + p.x + px, cy + p.y + py); ctx.rotate(tilt);
-        const s = fit * p.scale; ctx.drawImage(p.img, (-p.img.width * s) / 2, (-p.img.height * s) / 2, p.img.width * s, p.img.height * s); ctx.restore();
-      });
-      drawC("back");
-      drawP(partsMap.leg_l, px * 0.6, py * 0.5, tilt * 0.3, sq);
-      drawP(partsMap.leg_r, px * 0.6, py * 0.5, tilt * 0.3, sq);
-      drawC("behindBody");
-      drawP(partsMap.body, px, py, tilt);
-      drawP(partsMap.arm_l, px, py, tilt * 1.15);
-      drawP(partsMap.arm_r, px, py, tilt * 1.15);
-      drawC("mid");
-      drawP(partsMap.head, px, py, tilt + nod);
-      drawP(partsMap[vw] || partsMap.n, px, py, tilt + nod);
-      drawC("front");
-    }
-
-    function drawWatermark() {
-      const sc = parseFloat(document.getElementById("wmScale").value) / 100;
-      const al = parseFloat(document.getElementById("wmAlpha").value) / 100;
-      ctx.save(); ctx.globalAlpha = al;
-      const item = (x, y) => {
-        if (wmImg) { const w = wmImg.width * sc * 0.5, h = wmImg.height * sc * 0.5; ctx.drawImage(wmImg, x - w / 2, y - h / 2, w, h); }
-        else { ctx.fillStyle = "#475569"; ctx.font = `bold ${Math.round(26 * sc)}px sans-serif`; ctx.textAlign = "center"; ctx.fillText("my-Synth-studio", x, y); }
-      };
-      if (document.getElementById("wmMode").value === "single") item((document.getElementById("wmX").value / 100) * canvas.width, (document.getElementById("wmY").value / 100) * canvas.height);
-      else { const sx = Math.max(180, 320 * sc), sy = Math.max(120, 220 * sc); for (let y = sy / 2; y < canvas.height; y += sy) for (let x = sx / 2; x < canvas.width; x += sx) item(x, y); }
-      ctx.restore();
-    }
-    function toggleRecording() {
-      const btn = document.getElementById("recordBtn");
-      if (recorder && recorder.state === "recording") { recorder.stop(); btn.textContent = I18N[curLang].startRec; return; }
-      const st = canvas.captureStream(60);
-      if (audioCtx) { mediaDest = audioCtx.createMediaStreamDestination(); if (analyser) analyser.connect(mediaDest); mediaDest.stream.getAudioTracks().forEach((t) => st.addTrack(t)); }
-      const mime = MediaRecorder.isTypeSupported("video/mp4") ? "video/mp4" : "video/webm";
-      const ext = mime === "video/mp4" ? "mp4" : "webm";
-      recChunks = []; recorder = new MediaRecorder(st, { mimeType: mime });
-      recorder.ondataavailable = (e) => { if (e.data.size > 0) recChunks.push(e.data); };
-      recorder.onstop = () => { const u = URL.createObjectURL(new Blob(recChunks, { type: mime })); const a = document.createElement("a"); a.href = u; a.download = `my-Synth-studio.${ext}`; a.click(); };
-      recorder.start(); btn.textContent = I18N[curLang].stopRec; closeModal("exportModal");
-    }
-
-    function toggleAcc(id) { document.getElementById(id).classList.toggle("open"); }
-    function toggleCleanUi() { document.body.classList.toggle("ui-hidden"); }
-    function openModal(id) { document.getElementById(id).classList.add("open"); }
-    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
-    function selectRatio(w, h, lbl, bid) {
-      canvas.width = w; canvas.height = h; curRatioLabel = lbl;
-      document.getElementById("exportTopBtn").textContent = `영상 내보내기 (${lbl})`;
-      ["r169","r916","r11"].forEach((id) => document.getElementById(id).classList.toggle("active", id === bid));
-    }
-    function applyWmPos(v) { const [x, y] = v.split(","); document.getElementById("wmX").value = x; document.getElementById("wmY").value = y; }
-    function updateDanceBadge() {
-      const z = document.getElementById("charZoom").value;
-      const m = document.getElementById("danceMode");
-      document.getElementById("zoomLabel").textContent = z + "%";
-      document.getElementById("danceBadge").textContent = `${z}% · ${m.options[m.selectedIndex].text}`;
-    }
-    function setBtn1(c) { document.documentElement.style.setProperty("--btn1", c); document.getElementById("btn1Pick").value = c; }
-    function setBtn2(c) { document.documentElement.style.setProperty("--btn2", c); document.getElementById("btn2Pick").value = c; }
-    function setSiteBg(c) { document.documentElement.style.setProperty("--bg-site", c); document.getElementById("siteBgPick").value = c; }
-    function applyLang(l) {
-      curLang = l;
-      document.querySelectorAll("[data-i18n]").forEach((el) => { const k = el.getAttribute("data-i18n"); if (I18N[l][k]) el.textContent = I18N[l][k]; });
-      renderPartsUI(); updateDanceBadge();
-    }
-    function fmtTime(s) { return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`; }
-
-    renderPartsUI();
-    preloadDefaultParts();
-    requestAnimationFrame(renderLoop);
-  </script>
+AK.forEach(k=>{const im=new Image();im.onload=()=>{pMap[k]=im;drawP()};im.onerror=()=>{};im.src=`./parts/${k}.png`});
+function rImg(f,cb){if(!f)return;const r=new FileReader();r.onload=e=>{const im=new Image();im.onload=()=>cb(im);im.src=e.target.result};r.readAsDataURL(f)}
+function sTab(t){tab=t;["tB","tM","tC"].forEach((id,i)=>document.getElementById(id).classList.toggle("on",["body","mouth","cust"][i]===t));drawP()}
+function drawP(){
+document.getElementById("pB").textContent=`${AK.filter(k=>pMap[k]).length} / 12`;
+const bg=document.getElementById("bGrid"),cl=document.getElementById("cList");
+if(tab==="cust"){
+bg.style.display="none";cl.style.display="flex";cl.innerHTML="";
+cList.forEach((p,i)=>{
+const d=document.createElement("div");d.className="ci";
+d.innerHTML=`<div class="row"><strong>${p.n}</strong><div style="display:flex;gap:.25rem;align-items:center"><input type="checkbox" ${p.v?"checked":""} onchange="cList[${i}].v=this.checked"/><button class="sb" onclick="mvC(${i},-1)">↑</button><button class="sb" onclick="mvC(${i},1)">↓</button><button class="sb" onclick="cList.splice(${i},1);drawP()">✕</button></div></div><div class="row"><select onchange="cList[${i}].l=this.value"><option value="back" ${p.l==="back"?"selected":""}>전체 맨 뒤</option><option value="behindBody" ${p.l==="behindBody"?"selected":""}>몸통 뒤</option><option value="mid" ${p.l==="mid"?"selected":""}>몸통·머리 사이</option><option value="front" ${p.l==="front"?"selected":""}>맨 앞</option></select><span>${Math.round(p.s*100)}%</span><input type="range" min="20" max="250" value="${Math.round(p.s*100)}" oninput="cList[${i}].s=this.value/100;drawP()" style="flex:1"/></div>`;
+cl.appendChild(d);
+});
+}else{
+bg.style.display="grid";cl.style.display="none";bg.innerHTML="";
+(tab==="body"?BK:MK).forEach(k=>{
+const im=pMap[k],d=document.createElement("div");d.className="pc";
+d.innerHTML=`<div class="row"><strong>${L[lang][k]||k}</strong>${im?`<span class="res">${im.width}×${im.height}</span>`:""}</div><div class="pv">${im?`<img src="${im.src}"/>`:""}</div><div style="display:flex;gap:.35rem;align-items:center"><div class="fb" style="flex:1"><button class="pill p2" style="width:100%;justify-content:center;padding:.3rem;font-size:.76rem">${L[lang].ch}</button><input type="file" accept="image/*" onchange="rImg(this.files[0],m=>{pMap['${k}']=m;drawP()})"/></div><button class="sb" onclick="delete pMap['${k}'];drawP()">✕</button></div>`;
+bg.appendChild(d);
+});
+}
+}
+function mvC(i,d){if(i+d>=0&&i+d<cList.length){[cList[i],cList[i+d]]=[cList[i+d],cList[i]];drawP()}}
+function rstPts(){AK.forEach(k=>delete pMap[k]);cList.length=0;drawP()}
+document.getElementById("folIn").onchange=e=>Array.from(e.target.files||[]).forEach(f=>{if(!f.type.startsWith("image/"))return;const b=f.name.toLowerCase().replace(/\.[^/.]+$/,""),mk=AK.find(k=>b===k||b.endsWith("_"+k));rImg(f,im=>{if(mk)pMap[mk]=im;else cList.push({n:f.name,im,x:0,y:0,s:1,l:"front",v:true});drawP()})});
+document.getElementById("cusIn").onchange=e=>Array.from(e.target.files||[]).forEach(f=>rImg(f,im=>{cList.push({n:f.name,im,x:0,y:0,s:1,l:"front",v:true});sTab("cust")}));
+document.getElementById("audIn").onchange=async e=>{const f=e.target.files[0];if(!f)return;if(!acx)acx=new(window.AudioContext||window.webkitAudioContext)();abuf=await acx.decodeAudioData(await f.arrayBuffer());dur=Math.max(dur,abuf.duration);document.getElementById("seek").max=dur;document.getElementById("stat").textContent=f.name};
+document.getElementById("scrIn").onchange=async e=>{const f=e.target.files[0];if(!f)return;const buf=await f.arrayBuffer();f.name.toLowerCase().endsWith(".ust")?pUST(buf):pMID(buf);if(notes.length){dur=Math.max(dur,notes[notes.length-1].e+.5);document.getElementById("seek").max=dur}document.getElementById("stat").textContent=`${f.name} (${notes.length})`};
+function toV(s){s=(s||"").replace(/^[a-zA-Z\-]+\s+/,"").toLowerCase();return/[あかさたなハマヤラワがざだばぱぁゃ]|a/.test(s)?"a":/[いきしちにひみりぎじぢびぴぃ]|i/.test(s)?"i":/[うくすつぬふむゆるぐずづぶぷぅゅ]|u/.test(s)?"u":/[えけせてねへめれげぜでべぺぇ]|e/.test(s)?"e":/[おこそとのほもよろをごぞどぼぽぉょ]|o/.test(s)?"o":"n"}
+function pUST(buf){let t=new TextDecoder("utf-8").decode(buf);if(t.includes("\uFFFD"))t=new TextDecoder("shift-jis").decode(buf);let bpm=120,tm=0,ln=0,ly="",on=false;notes=[];for(const l of t.split(/\r?\n/)){if(l.startsWith("Tempo="))bpm=parseFloat(l.split("=")[1])||120;if(l.startsWith("[#")){if(on&&ln>0){const sec=(ln/480)*(60/bpm);if(ly!=="R"&&ly!=="r")notes.push({s:tm,e:tm+sec,v:toV(ly)});tm+=sec}on=/^\[#\d+\]/.test(l);ln=0;ly=""}else if(on){if(l.startsWith("Length="))ln=parseFloat(l.split("=")[1])||0;if(l.startsWith("Lyric="))ly=l.split("=")[1].trim()}}}
+function pMID(buf){const v=new DataView(buf);let p=0;const str=n=>{let s="";for(let i=0;i<n;i++)s+=String.fromCharCode(v.getUint8(p++));return s},vlq=()=>{let val=0,b;do{b=v.getUint8(p++);val=(val<<7)|(b&127)}while(b&128);return val};if(str(4)!=="MThd")return;p+=6;const tr=v.getUint16(p);p+=2;const dv=v.getUint16(p);p+=2;let tmp=500000;notes=[];for(let t=0;t<tr&&p+8<=v.byteLength;t++){const id=str(4),len=v.getUint32(p);p+=4;const end=p+len;if(id!=="MTrk"){p=end;continue}let tk=0,run=0,pd="",cur=null;while(p<end){tk+=vlq();let st=v.getUint8(p);if(st<128)st=run;else{p++;if(st<240)run=st}const sec=(tk/dv)*(tmp/1e6);if(st===255){const mt=v.getUint8(p++),ml=vlq();if(mt===81&&ml===3)tmp=(v.getUint8(p)<<16)|(v.getUint8(p+1)<<8)|v.getUint8(p+2);else if((mt===5||mt===1)&&ml>0){pd="";for(let i=0;i<ml;i++)pd+=String.fromCharCode(v.getUint8(p+i))}p+=ml}else if((st&240)===144){const nn=v.getUint8(p++),vl=v.getUint8(p++);if(vl>0){if(cur)cur.e=sec;const vw=pd?toV(pd):["a","e","i","o","u"][nn%5];pd="";cur={s:sec,e:sec+.25,v:vw};notes.push(cur)}else if(cur){cur.e=sec;cur=null}}else if((st&240)===128){p+=2;if(cur){cur.e=sec;cur=null}}else if((st&240)===192||(st&240)===208)p+=1;else if(st===240||st===247)p+=vlq();else p+=2}}}
+async function togPlay(){if(play){if(src){try{src.stop()}catch(_){}src=null}pOff=nowS();play=false;document.getElementById("pBtn").textContent="▶"}else{if(!acx)acx=new(window.AudioContext||window.webkitAudioContext)();await acx.resume();if(abuf){src=acx.createBufferSource();src.buffer=abuf;ana=acx.createAnalyser();ana.fftSize=256;src.connect(ana);ana.connect(acx.destination);if(mdest)ana.connect(mdest);src.start(0,pOff)}stTs=performance.now()/1000-pOff;play=true;document.getElementById("pBtn").textContent="❚❚"}}
+function rstPlay(){const w=play;if(play)togPlay();pOff=0;if(w)togPlay()}
+function nowS(){if(!play)return pOff;const t=performance.now()/1000-stTs;if(dur>0&&t>=dur){togPlay();pOff=0;return 0}return t}
+function stOff(d){const el=document.getElementById("offIn");el.value=(parseInt(el.value,10)||0)+d}
+document.getElementById("seek").oninput=e=>{const w=play;if(play)togPlay();pOff=parseFloat(e.target.value);if(w)togPlay()};
+function sBgM(m){bgM=m;["bTr","bSo","bIm"].forEach((id,i)=>document.getElementById(id).classList.toggle("on",["transparent","solid","image"][i]===m));document.getElementById("bgSP").style.display=m==="solid"?"flex":"none";document.getElementById("bgIP").style.display=m==="image"?"flex":"none";document.getElementById("bB").textContent=m==="transparent"?"투명":m==="solid"?bgC:"이미지"}
+function sSol(c){bgC=c;document.getElementById("bgP").value=c;document.getElementById("bB").textContent=c}
+document.getElementById("bgIn").onchange=e=>rImg(e.target.files[0],im=>{bgIm=im;bgX=0;bgY=0;bgS=1});
+document.getElementById("wmIn").onchange=e=>rImg(e.target.files[0],im=>{wmIm=im});
+let drg=null,lp={x:0,y:0};
+cv.onmousedown=e=>{const r=cv.getBoundingClientRect(),mx=(e.clientX-r.left)*(cv.width/r.width),my=(e.clientY-r.top)*(cv.height/r.height);lp={x:mx,y:my};if(bgM==="image"&&bgIm){drg="bg";return}if(document.getElementById("wmOn").checked&&document.getElementById("wmMd").value==="single"){const wx=(document.getElementById("wmX").value/100)*cv.width,wy=(document.getElementById("wmY").value/100)*cv.height;if(Math.hypot(mx-wx,my-wy)<120){drg="wm";return}}if(cList.length)drg=cList[cList.length-1]};
+window.onmousemove=e=>{if(!drg)return;const r=cv.getBoundingClientRect(),mx=(e.clientX-r.left)*(cv.width/r.width),my=(e.clientY-r.top)*(cv.height/r.height),dx=mx-lp.x,dy=my-lp.y;lp={x:mx,y:my};if(drg==="bg"){bgX+=dx;bgY+=dy}else if(drg==="wm"){document.getElementById("wmX").value=Math.round(Math.max(0,Math.min(100,(mx/cv.width)*100)));document.getElementById("wmY").value=Math.round(Math.max(0,Math.min(100,(my/cv.height)*100)))}else{drg.x+=dx;drg.y+=dy}};
+window.onmouseup=()=>{drg=null};
+cv.addEventListener("wheel",e=>{if(bgM==="image"&&bgIm){e.preventDefault();bgS=Math.max(.1,Math.min(4,bgS-e.deltaY*.001))}},{passive:false});
+function sSpC(m){spC=m;document.getElementById("spG").classList.toggle("on",m==="gradient");document.getElementById("spO").classList.toggle("on",m==="solid");document.getElementById("sc2W").style.display=m==="gradient"?"flex":"none"}
+function sSpP(c1,c2){document.getElementById("sc1").value=c1;document.getElementById("hx1").textContent=c1;document.getElementById("sc2").value=c2;document.getElementById("hx2").textContent=c2;setSpC("gradient")}
+function setSpC(m){sSpC(m)}
+function loop(){
+const t=nowS();document.getElementById("seek").value=t;
+document.getElementById("cT").textContent=`${String(Math.floor(t/60)).padStart(2,"0")}:${String(Math.floor(t%60)).padStart(2,"0")}`;
+document.getElementById("tT").textContent=`${String(Math.floor(dur/60)).padStart(2,"0")}:${String(Math.floor(dur%60)).padStart(2,"0")}`;
+ctx.clearRect(0,0,cv.width,cv.height);
+if(bgM==="solid"){ctx.fillStyle=bgC;ctx.fillRect(0,0,cv.width,cv.height)}
+else if(bgM==="image"&&bgIm){const s=Math.max(cv.width/bgIm.width,cv.height/bgIm.height)*bgS,w=bgIm.width*s,h=bgIm.height*s;ctx.drawImage(bgIm,(cv.width-w)/2+bgX,(cv.height-h)/2+bgY,w,h)}
+if(document.getElementById("spOn").checked){
+const cx=cv.width/2,cy=cv.height/2,sc=document.getElementById("spSz").value/100,sn=parseFloat(document.getElementById("spSn").value),st=document.getElementById("spSt").value,c1=document.getElementById("sc1").value,c2=document.getElementById("sc2").value;
+let bn=null;if(ana&&play){bn=new Uint8Array(ana.frequencyBinCount);ana.getByteFrequencyData(bn)}
+ctx.save();if(document.getElementById("spGl").checked){ctx.shadowColor=c2;ctx.shadowBlur=18}
+const g=ctx.createLinearGradient(cx-200*sc,cy-200*sc,cx+200*sc,cy+200*sc);g.addColorStop(0,c1);g.addColorStop(1,spC==="gradient"?c2:c1);ctx.fillStyle=g;
+if(st==="cap"){const n=48,bw=6*sc,gp=10*sc,sx=cx-(n*gp)/2;for(let i=0;i<n;i++){const e=bn?(bn[i%40]/255)*sn:(play?.3+.2*Math.sin(t*7+i):.08),h=Math.max(12*sc,e*140*sc);ctx.beginPath();ctx.roundRect(sx+i*gp,cy-h/2,bw,h,bw/2);ctx.fill()}}
+else{const br=165*sc,steps=160;ctx.beginPath();for(let i=0;i<=steps;i++){const a=(i/steps)*Math.PI*2,e=bn?(bn[Math.floor(((i%(steps/2))/(steps/2))*45)]/255)*sn:(play?.25+.15*Math.sin(t*6+i*.3):.04),w=st==="wav"?Math.sin(a*12+t*4)*e*35:Math.abs(Math.sin(a*24+t*3))*e*45,r=br+18*sc+w*sc,x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.closePath();ctx.moveTo(cx+br,cy);ctx.arc(cx,cy,br,0,Math.PI*2,true);ctx.fill()}
+ctx.restore();
+}
+const zm=document.getElementById("cZm").value/100,md=document.getElementById("dMd").value,ph=play?t*(md==="step"?2.2:4.2)*Math.PI:0;
+let px=0,py=0,tl=0,nd=0,sq=1;
+if(play){if(md==="bounce"){const b=Math.abs(Math.sin(ph));py=b*10;sq=1-b*.03;nd=Math.sin(ph*2)*.04}else{const s=Math.sin(ph*.5);px=s*16;py=Math.abs(Math.cos(ph*.5))*6;tl=s*.035;nd=Math.sin(ph)*.02}}
+const st=t+(parseFloat(document.getElementById("offIn").value)||0)/1000,act=play?notes.find(n=>st>=n.s&&st<=n.e):null,vw=act?act.v:"n";
+const ref=pMap.body||pMap.head||pMap.leg_l||Object.values(pMap)[0],bw=ref?ref.width:804,bh=ref?ref.height:889,fit=((cv.height*.86)/bh)*zm,cx=cv.width/2,cy=cv.height/2+20;
+const dp=(im,ox=0,oy=0,rt=0,sy=1)=>{if(!im)return;ctx.save();ctx.translate(cx+ox,cy+oy);ctx.rotate(rt);ctx.scale(fit,fit*sy);ctx.drawImage(im,-bw/2,-bh/2,bw,bh);ctx.restore()};
+const dc=ly=>cList.filter(p=>p.v&&p.l===ly).forEach(p=>{ctx.save();ctx.translate(cx+p.x+px,cy+p.y+py);ctx.rotate(tl);const s=fit*p.s;ctx.drawImage(p.im,(-p.im.width*s)/2,(-p.im.height*s)/2,p.im.width*s,p.im.height*s);ctx.restore()});
+dc("back");dp(pMap.leg_l,px*.6,py*.5,tl*.3,sq);dp(pMap.leg_r,px*.6,py*.5,tl*.3,sq);dc("behindBody");dp(pMap.body,px,py,tl);dp(pMap.arm_l,px,py,tl*1.15);dp(pMap.arm_r,px,py,tl*1.15);dc("mid");dp(pMap.head,px,py,tl+nd);dp(pMap[vw]||pMap.n,px,py,tl+nd);dc("front");
+if(document.getElementById("wmOn").checked){
+const sc=document.getElementById("wmSc").value/100,al=document.getElementById("wmAl").value/100;ctx.save();ctx.globalAlpha=al;
+const it=(x,y)=>{if(wmIm){const w=wmIm.width*sc*.5,h=wmIm.height*sc*.5;ctx.drawImage(wmIm,x-w/2,y-h/2,w,h)}else{ctx.fillStyle="#475569";ctx.font=`bold ${Math.round(26*sc)}px sans-serif`;ctx.textAlign="center";ctx.fillText("my-Synth-studio",x,y)}};
+if(document.getElementById("wmMd").value==="single")it((document.getElementById("wmX").value/100)*cv.width,(document.getElementById("wmY").value/100)*cv.height);
+else{const sx=Math.max(180,320*sc),sy=Math.max(120,220*sc);for(let y=sy/2;y<cv.height;y+=sy)for(let x=sx/2;x<cv.width;x+=sx)it(x,y)}
+ctx.restore();
+}
+requestAnimationFrame(loop);
+}
+function togRec(){
+const b=document.getElementById("recB");
+if(rec&&rec.state==="recording"){rec.stop();b.textContent=L[lang].r1;return}
+const st=cv.captureStream(60);if(acx){mdest=acx.createMediaStreamDestination();if(ana)ana.connect(mdest);mdest.stream.getAudioTracks().forEach(t=>st.addTrack(t))}
+const mm=MediaRecorder.isTypeSupported("video/mp4")?"video/mp4":"video/webm",ex=mm==="video/mp4"?"mp4":"webm";
+chunks=[];rec=new MediaRecorder(st,{mimeType:mm});rec.ondataavailable=e=>{if(e.data.size>0)chunks.push(e.data)};
+rec.onstop=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(chunks,{type:mm}));a.download=`my-Synth-studio.${ex}`;a.click()};
+rec.start();b.textContent=L[lang].r2;clsM("expM");
+}
+function togA(id){document.getElementById(id).classList.toggle("on")}
+function togUi(){document.body.classList.toggle("clean")}
+function openM(id){document.getElementById(id).classList.add("on")}
+function clsM(id){document.getElementById(id).classList.remove("on")}
+function sRat(w,h,lb,bi){cv.width=w;cv.height=h;document.getElementById("expTop").textContent=`영상 내보내기 (${lb})`;["r169","r916","r11"].forEach(id=>document.getElementById(id).classList.toggle("on",id===bi))}
+function sWmP(v){const[x,y]=v.split(",");document.getElementById("wmX").value=x;document.getElementById("wmY").value=y}
+function uDn(){const z=document.getElementById("cZm").value,m=document.getElementById("dMd");document.getElementById("zT").textContent=z+"%";document.getElementById("dB").textContent=`${z}% · ${m.options[m.selectedIndex].text}`}
+function sB1(c){document.documentElement.style.setProperty("--b1",c);document.getElementById("b1P").value=c}
+function sB2(c){document.documentElement.style.setProperty("--b2",c);document.getElementById("b2P").value=c}
+function sSB(c){document.documentElement.style.setProperty("--bg",c);document.getElementById("sbP").value=c}
+function sLang(l){lang=l;document.querySelectorAll("[data-i]").forEach(el=>{const k=el.getAttribute("data-i");if(L[l][k])el.textContent=L[l][k]});drawP();uDn()}
+drawP();requestAnimationFrame(loop);
+</script>
 </body>
 </html>
+
