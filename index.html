@@ -63,16 +63,13 @@ input[type=color].cb::-webkit-color-swatch-wrapper{padding:0}input[type=color].c
 <div class="wrap" id="app"></div>
 <script>
 const L={
-ko:{showUi:"UI 보이기",hideUi:"UI 지우기",aud:"음악 불러오기",scr:"UST/MIDI 불러오기",off:"싱크 오프셋",pts:"캐릭터 파츠",tC:"캐릭터",tE:"표정",tK:"커스텀 파츠",fol:"폴더로 추가",cus:"직접 파츠 추가",rst:"초기화",scT:"캐릭터 배율",zm:"전체 크기 배율",dnT:"캐릭터 동작",dn:"댄스 동작",dB:"바운스",dS:"가볍게 스텝",bgT:"스테이지 배경 설정",bTr:"투명 (기본)",bSo:"단색·크로마키",bIm:"배경 이미지",pCol:"색상 선택",uBg:"배경 이미지 불러오기",bTip:"화면 드래그: 위치 이동 / 마우스 휠: 크기 조절",spT:"음악 반응형 오디오 스펙트럼",spS:"스펙트럼 표시",g2:"투톤 그라데이션",g1:"단색",gl:"네온 글로우",sn:"반응 감도",sz:"스펙트럼 크기",exT:"영상 내보내기 · 화면 비율",wmS:"워터마크 표시",wmU:"이미지 불러오기",r1:"녹화 시작",r2:"녹화 중지 및 저장",stT:"환경 설정",stS:"인터페이스 표시 옵션 (영상 내보내기에는 영향을 주지 않습니다)",lg:"언어 선택",fs:"글씨 크기 조절",fsS:"작게",fsM:"보통",fsL:"크게",b1:"버튼 1",b2:"버튼 2",sb:"사이트 배경 색상",hcT:"색대비 높이기",hcS:"실제 내보내기에는 반영되지 않습니다",cl:"닫기",ch:"변경",cDef:"기본값",cEm:"에메랄드",cPu:"퍼플",cRo:"로즈",cSk:"스카이",cIn:"인디고",cDk:"다크",cGr:"그린",cBl:"블루",cWh:"화이트",head:"머리",body:"몸통",arm_l:"왼팔",arm_r:"오른팔",leg_l:"왼다리",leg_r:"오른다리",a:"입 a",e:"입 e",i:"입 i",o:"입 o",u:"입 u",n:"입 n"},
+ko:{showUi:"UI 보이기",hideUi:"UI 지우기",aud:"음악 불러오기",scr:"UST/MIDI 불러오기",off:"싱크 오프셋",pts:"캐릭터 파츠",tC:"캐릭터",tE:"표정",tK:"커스텀 파츠",fol:"폴더로 추가",cus:"직접 파츠 추가",rst:"초기화",scT:"캐릭터 배율",zm:"전체 크기 배율",dnT:"캐릭터 동작",dn:"댄스 동작",dB:"바운스",dS:"가볍게 스텝",bgT:"스테이지 배경 설정",bTr:"투명 (기본)",bSo:"단색·크로마키",bIm:"배경 이미지",pCol:"색상 선택",uBg:"배경 이미지 불러오기",bTip:"화면 드래그: 위치 이동 / 마우스 휠: 크기 조절",spT:"오디오 스펙트럼",spS:"스펙트럼 표시",g2:"투톤 그라데이션",g1:"단색",gl:"네온 글로우",sn:"반응 감도",sz:"스펙트럼 크기",exT:"영상 내보내기 · 화면 비율",wmS:"워터마크 표시",wmU:"이미지 불러오기",r1:"녹화 시작",r2:"녹화 중지 및 저장",stT:"환경 설정",stS:"인터페이스 표시 옵션 (영상 내보내기에는 영향을 주지 않습니다)",lg:"언어 선택",fs:"글씨 크기 조절",fsS:"작게",fsM:"보통",fsL:"크게",b1:"버튼 1",b2:"버튼 2",sb:"사이트 배경 색상",hcT:"색대비 높이기",hcS:"실제 내보내기에는 반영되지 않습니다",cl:"닫기",ch:"변경",cDef:"기본값",cEm:"에메랄드",cPu:"퍼플",cRo:"로즈",cSk:"스카이",cIn:"인디고",cDk:"다크",cGr:"그린",cBl:"블루",cWh:"화이트",head:"머리",body:"몸통",arm_l:"왼팔",arm_r:"오른팔",leg_l:"왼다리",leg_r:"오른다리",a:"입 a",e:"입 e",i:"입 i",o:"입 o",u:"입 u",n:"입 n"},
 en:{showUi:"Show UI",hideUi:"Hide UI",aud:"Load Audio",scr:"Load UST/MIDI",off:"Sync Offset",pts:"Character Parts",tC:"Character",tE:"Expression",tK:"Custom Parts",fol:"Add Folder",cus:"Add Custom",rst:"Reset",scT:"Character Scale",zm:"Master Zoom",dnT:"Character Motion",dn:"Dance Motion",dB:"Bounce",dS:"Light Step",bgT:"Stage Background",bTr:"Transparent",bSo:"Solid · Chroma",bIm:"Background Image",pCol:"Color",uBg:"Upload Background",bTip:"Drag: Move / Wheel: Zoom",spT:"Audio Spectrum",spS:"Show Spectrum",g2:"Gradient",g1:"Solid",gl:"Neon Glow",sn:"Sensitivity",sz:"Size",exT:"Export Video",wmS:"Show Watermark",wmU:"Upload Image",r1:"Start Recording",r2:"Stop & Save",stT:"Settings",stS:"Interface preferences (does not affect video)",lg:"Language",fs:"Font Size",fsS:"Small",fsM:"Medium",fsL:"Large",b1:"Button 1",b2:"Button 2",sb:"Site Background",hcT:"High Contrast",hcS:"Does not affect exported video",cl:"Close",ch:"Change",cDef:"Default",cEm:"Emerald",cPu:"Purple",cRo:"Rose",cSk:"Sky",cIn:"Indigo",cDk:"Dark",cGr:"Green",cBl:"Blue",cWh:"White",head:"Head",body:"Body",arm_l:"Left Arm",arm_r:"Right Arm",leg_l:"Left Leg",leg_r:"Right Leg",a:"Mouth a",e:"Mouth e",i:"Mouth i",o:"Mouth o",u:"Mouth u",n:"Mouth n"},
 ja:{showUi:"UI表示",hideUi:"UI非表示",aud:"音楽読込",scr:"UST/MIDI読込",off:"シンク調整",pts:"キャラクターパーツ",tC:"キャラクター",tE:"表情",tK:"カスタム",fol:"フォルダ追加",cus:"パーツ追加",rst:"リセット",scT:"キャラクター倍率",zm:"全体倍率",dnT:"キャラクター動作",dn:"ダンス動作",dB:"バウンス",dS:"軽いステップ",bgT:"背景設定",bTr:"透明 (基本)",bSo:"単色·クロマキー",bIm:"背景画像",pCol:"色選択",uBg:"背景画像読込",bTip:"ドラッグ: 移動 / ホイール: 拡大縮小",spT:"オーディオスペクトラム",spS:"スペクトラム表示",g2:"ツートーン",g1:"単色",gl:"ネオングロー",sn:"反応感度",sz:"サイズ",exT:"動画書き出し",wmS:"透かし表示",wmU:"画像読込",r1:"録画開始",r2:"録画停止・保存",stT:"環境設定",stS:"インターフェース設定（動画には影響しません）",lg:"言語",fs:"文字サイズ",fsS:"小",fsM:"標準",fsL:"大",b1:"ボタン 1",b2:"ボタン 2",sb:"サイト背景色",hcT:"コントラスト強調",hcS:"動画には反映されません",cl:"閉じる",ch:"変更",cDef:"デフォルト",cEm:"エメラルド",cPu:"パープル",cRo:"ローズ",cSk:"スカイ",cIn:"インディゴ",cDk:"ダーク",cGr:"グリーン",cBl:"ブルー",cWh:"ホワイト",head:"頭",body:"胴体",arm_l:"左腕",arm_r:"右腕",leg_l:"左足",leg_r:"右足",a:"口 a",e:"口 e",i:"口 i",o:"口 o",u:"口 u",n:"口 n"}
 };
 Object.assign(L.ko,{expBtn:"영상 내보내기",r169T:"16:9 유튜브",r916T:"9:16 쇼츠·릴스",r11T:"1:1 정사각형",wmOne:"1개만 넣기",wmPat:"패턴으로 넣기",pBR:"우하단",pBL:"좌하단",pTR:"우상단",pTL:"좌상단",pCT:"정중앙",wmSz:"크기",wmOp:"투명도",spHalo:"원형 헤일로",spCap:"대칭 캡슐",spDrop:"물방울 링",bgTransSt:"투명",bgImgSt:"이미지"});
 Object.assign(L.en,{expBtn:"Export Video",r169T:"16:9 YouTube",r916T:"9:16 Shorts·Reels",r11T:"1:1 Square",wmOne:"Single Watermark",wmPat:"Tiled Pattern",pBR:"Bottom Right",pBL:"Bottom Left",pTR:"Top Right",pTL:"Top Left",pCT:"Center",wmSz:"Size",wmOp:"Opacity",spHalo:"Circular Halo",spCap:"Symmetric Capsule",spDrop:"Water Drop Ring",bgTransSt:"Transparent",bgImgSt:"Image"});
 Object.assign(L.ja,{expBtn:"動画書き出し",r169T:"16:9 YouTube",r916T:"9:16 ショート·リール",r11T:"1:1 正方形",wmOne:"1つだけ配置",wmPat:"パターン配置",pBR:"右下",pBL:"左下",pTR:"右上",pTL:"左上",pCT:"中央",wmSz:"サイズ",wmOp:"不透明度",spHalo:"円形ヘイロー",spCap:"対称カプセル",spDrop:"水滴リング",bgTransSt:"透明",bgImgSt:"画像"});
-Object.assign(L.ko,{pSR:"스카이·로즈",pVM:"바이올렛·민트",pSG:"선셋·골드",pCI:"시안·인디고",pPL:"피치·라벤더",pEA:"에메랄드·아쿠아"});
-Object.assign(L.en,{pSR:"Sky·Rose",pVM:"Violet·Mint",pSG:"Sunset·Gold",pCI:"Cyan·Indigo",pPL:"Peach·Lavender",pEA:"Emerald·Aqua"});
-Object.assign(L.ja,{pSR:"スカイ·ローズ",pVM:"バイオレット·ミント",pSG:"サンセット·ゴールド",pCI:"シアン·インディゴ",pPL:"ピーチ·ラベンダー",pEA:"エメラルド·アクア"});
 
 document.getElementById("app").innerHTML=`
 <div class="stage"><div class="top">
@@ -135,12 +132,12 @@ document.getElementById("app").innerHTML=`
 <div style="display:flex;align-items:center;gap:.4rem"><input type="color" class="cb" id="sc1" value="#ffffff" oninput="document.getElementById('hx1').textContent=this.value"/><span id="hx1" style="font-size:.76rem">#ffffff</span></div>
 <div id="sc2W" style="display:flex;align-items:center;gap:.4rem"><input type="color" class="cb" id="sc2" value="#38bdf8" oninput="document.getElementById('hx2').textContent=this.value"/><span id="hx2" style="font-size:.76rem">#38bdf8</span></div></div>
 <div class="chp">
-<button class="cp" onclick="sSpP('#38bdf8','#fb7185')"><span class="dot" style="background:#38bdf8"></span><span data-i="pSR">스카이·로즈</span></button>
-<button class="cp" onclick="sSpP('#a855f7','#34d399')"><span class="dot" style="background:#a855f7"></span><span data-i="pVM">바이올렛·민트</span></button>
-<button class="cp" onclick="sSpP('#fb923c','#facc15')"><span class="dot" style="background:#fb923c"></span><span data-i="pSG">선셋·골드</span></button>
-<button class="cp" onclick="sSpP('#22d3ee','#6366f1')"><span class="dot" style="background:#22d3ee"></span><span data-i="pCI">시안·인디고</span></button>
-<button class="cp" onclick="sSpP('#fdba74','#e879f9')"><span class="dot" style="background:#fdba74"></span><span data-i="pPL">피치·라벤더</span></button>
-<button class="cp" onclick="sSpP('#10b981','#2dd4bf')"><span class="dot" style="background:#10b981"></span><span data-i="pEA">에메랄드·아쿠아</span></button></div></div></div>
+<button class="cp" onclick="sSpP('#38bdf8','#fb7185')"><span class="dot" style="background:#38bdf8"></span>Sky·Rose</button>
+<button class="cp" onclick="sSpP('#a855f7','#34d399')"><span class="dot" style="background:#a855f7"></span>Violet·Mint</button>
+<button class="cp" onclick="sSpP('#fb923c','#facc15')"><span class="dot" style="background:#fb923c"></span>Sunset·Gold</button>
+<button class="cp" onclick="sSpP('#22d3ee','#6366f1')"><span class="dot" style="background:#22d3ee"></span>Cyan·Indigo</button>
+<button class="cp" onclick="sSpP('#fdba74','#e879f9')"><span class="dot" style="background:#fdba74"></span>Peach·Lavender</button>
+<button class="cp" onclick="sSpP('#10b981','#2dd4bf')"><span class="dot" style="background:#10b981"></span>Emerald·Aqua</button></div></div></div>
 <div class="md" id="expM"><div class="mc"><div class="mh"><strong data-i="exT">영상 내보내기 · 화면 비율</strong><button class="sb" onclick="clsM('expM')">✕</button></div>
 <div class="mb"><div class="rg">
 <button class="rb on" id="r169" onclick="sRat(1280,720,'16:9','r169')"><span data-i="r169T">16:9 유튜브</span><br><small>1920×1080</small></button>
@@ -189,7 +186,7 @@ const cv=document.getElementById("cv"),ctx=cv.getContext("2d");
 let bgM="transparent",bgC="#00ff00",bgIm=null,bgX=0,bgY=0,bgS=1,spC="gradient",wmIm=null;
 let acx=null,abuf=null,src=null,ana=null,mdest=null,play=false,stTs=0,pOff=0,dur=0,notes=[],rec=null,chunks=[];
 
-AK.forEach(k=>{const im=new Image();im.crossOrigin="anonymous";im.onload=()=>{pMap[k]=im;drawP()};im.onerror=()=>{};im.src=`./parts/${k}.png`});
+AK.forEach(k=>{const im=new Image();im.onload=()=>{pMap[k]=im;drawP()};im.onerror=()=>{};im.src=`./parts/${k}.png`});
 function rImg(f,cb){if(!f)return;const r=new FileReader();r.onload=e=>{const im=new Image();im.onload=()=>cb(im);im.src=e.target.result};r.readAsDataURL(f)}
 function sTab(t){tab=t;["tB","tM","tC"].forEach((id,i)=>document.getElementById(id).classList.toggle("on",["body","mouth","cust"][i]===t));drawP()}
 function drawP(){
@@ -317,20 +314,12 @@ function loop(){
     if(st==="cap"){
       const n=76,bw=5*sc,gp=11*sc,sx=cx-(n*gp)/2;
       for(let i=0;i<n;i++){const e=bn?(bn[i%48]/255)*sn:(play?.3+.2*Math.sin(t*6+i*.5):.07),h=Math.max(10*sc,e*135*sc);ctx.beginPath();ctx.roundRect(sx+i*gp,cy-h/2,bw,h,bw/2);ctx.fill()}
-        }else if(st==="drop"){
-      const br=165*sc,steps=240;ctx.lineWidth=14*sc;ctx.lineJoin="round";
+    }else if(st==="drop"){
+      const br=155*sc,steps=180;ctx.lineWidth=11*sc;
       ctx.beginPath();
-      for(let i=0;i<=steps;i++){
-        const a=(i/steps)*Math.PI*2;
-        const idx=Math.floor(Math.abs(Math.sin(a*2.5+t*1.2))*36);
-        const e=bn?(bn[idx]/255)*sn:(play?.28+.15*Math.sin(t*3.2+a*3):.05);
-        const w1=Math.sin(a*5+t*2.6)*14+Math.sin(a*8-t*3.4)*9+Math.cos(a*3+t*1.8)*11;
-        const r=br+(w1*(0.35+e*1.4))*sc;
-        const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;
-        i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
-      }
+      for(let i=0;i<=steps;i++){const a=(i/steps)*Math.PI*2,e=bn?(bn[Math.floor(((i%(steps/2))/(steps/2))*40)]/255)*sn:(play?.3+.2*Math.sin(t*4+i*.2):.06),b=Math.pow(Math.max(0,Math.sin(a*7+t*2.5)),2)*e*42+Math.sin(a*3-t*2)*e*18,r=br+b*sc,x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}
       ctx.closePath();ctx.stroke();
-
+      ctx.beginPath();ctx.moveTo(0,cy+br);ctx.lineTo(cv.width,cy+br);ctx.stroke();
     }else{
       const br=172*sc,steps=240;ctx.beginPath();
       for(let i=0;i<=steps;i++){const a=(i/steps)*Math.PI*2,e=bn?(bn[Math.floor(((i%(steps/2))/(steps/2))*56)]/255)*sn:(play?.22+.14*Math.sin(t*5+i*.4):.03),w=Math.abs(Math.sin(a*48+t*3))*e*38,r=br+6*sc+w*sc,x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}
@@ -353,7 +342,7 @@ function loop(){
   const dp=(im,ox=0,oy=0,rt=0,sy=1)=>{if(!im)return;ctx.save();ctx.translate(cx+ox,cy+oy);ctx.rotate(rt);ctx.scale(fit,fit*sy);ctx.drawImage(im,-bw/2,-bh/2,bw,bh);ctx.restore()};
   const dc=ly=>cList.filter(p=>p.v&&p.l===ly).forEach(p=>{ctx.save();ctx.translate(cx+p.x+px,cy+p.y+py);ctx.rotate(tl);const s=fit*p.s;ctx.drawImage(p.im,(-p.im.width*s)/2,(-p.im.height*s)/2,p.im.width*s,p.im.height*s);ctx.restore()});
     const stp=md==="step"&&play;
-  const lly=stp?Math.max(0,-Math.sin(ph*.5))*7:0,rly=stp?Math.max(0,Math.sin(ph*.5))*7:0;
+  const lly=stp?Math.max(0,-Math.sin(ph*.5))*14:0,rly=stp?Math.max(0,Math.sin(ph*.5))*14:0;
   dc("back");dp(pMap.leg_l,px,py*.5-lly,tl,sq);dp(pMap.leg_r,px,py*.5-rly,tl,sq);dc("behindBody");dp(pMap.body,px,py,tl);dp(pMap.arm_l,px,py,tl);dp(pMap.arm_r,px,py,tl);dc("mid");dp(pMap.head,px,py,tl+nd);dp(pMap[vw]||pMap.n,px,py,tl+nd);dc("front");
 
 
@@ -366,59 +355,20 @@ function loop(){
   }
   requestAnimationFrame(loop);
 }
-let recTimer=null;
 function togRec(){
   const b=document.getElementById("recB");
-  if(rec&&rec.state==="recording"){
-    clearInterval(recTimer);
-    rec.stop();
-    b.textContent=L[lang].r1;b.classList.remove("rec");
-    return;
-  }
+  if(rec&&rec.state==="recording"){rec.stop();b.textContent=L[lang].r1;b.classList.remove("rec");return}
   try{
-    if(cv.width%2!==0)cv.width-=1;
-    if(cv.height%2!==0)cv.height-=1;
-    if(!acx)acx=new(window.AudioContext||window.webkitAudioContext)();
-    if(!ana){ana=acx.createAnalyser();ana.fftSize=256;ana.connect(acx.destination)}
-    if(!mdest){mdest=acx.createMediaStreamDestination();ana.connect(mdest)}
-
-    const expCv=document.createElement("canvas");
-    expCv.width=cv.width;expCv.height=cv.height;
-    const expCtx=expCv.getContext("2d");
-    const drawFrame=()=>{
-      expCtx.fillStyle=bgM==="solid"?bgC:"#ffffff";
-      expCtx.fillRect(0,0,expCv.width,expCv.height);
-      expCtx.drawImage(cv,0,0);
-    };
-    drawFrame();
-
-    const st=expCv.captureStream(30);
-    mdest.stream.getAudioTracks().forEach(t=>st.addTrack(t));
-
-    const cands=["video/mp4;codecs=avc1,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+    const st=cv.captureStream(60);
+    if(acx&&ana){mdest=acx.createMediaStreamDestination();ana.connect(mdest);mdest.stream.getAudioTracks().forEach(t=>st.addTrack(t))}
+    const cands=["video/mp4","video/webm;codecs=vp9","video/webm"];
     const mm=cands.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||"";
     const ex=mm.includes("mp4")?"mp4":"webm";
-    const opts={videoBitsPerSecond:8000000,audioBitsPerSecond:192000};
-    if(mm)opts.mimeType=mm;
-
-    chunks=[];
-    rec=new MediaRecorder(st,opts);
+    chunks=[];rec=mm?new MediaRecorder(st,{mimeType:mm}):new MediaRecorder(st);
     rec.ondataavailable=e=>{if(e.data&&e.data.size>0)chunks.push(e.data)};
-    rec.onstop=()=>{
-      clearInterval(recTimer);
-      if(!chunks.length){alert("녹화된 데이터가 없습니다.");return}
-      const blob=new Blob(chunks,{type:mm||"video/webm"});
-      const url=URL.createObjectURL(blob);
-      const a=document.createElement("a");
-      a.style.display="none";a.href=url;a.download=`my-Synth-studio_${Date.now()}.${ex}`;
-      document.body.appendChild(a);a.click();
-      setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},3000);
-    };
-
-    recTimer=setInterval(drawFrame,1000/30);
-    rec.start(200);
-    b.textContent=L[lang].r2;b.classList.add("rec");
-  }catch(err){clearInterval(recTimer);alert("녹화 오류: "+err.message);b.textContent=L[lang].r1}
+    rec.onstop=()=>{const blob=new Blob(chunks,{type:mm||"video/webm"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`my-Synth-studio.${ex}`;document.body.appendChild(a);a.click();a.remove()};
+    rec.start(200);b.textContent=L[lang].r2;b.classList.add("rec");
+  }catch(err){alert("녹화 시작 오류: "+err.message)}
 }
 function togA(id){document.getElementById(id).classList.toggle("on")}
 function togUi(){document.body.classList.toggle("clean")}
