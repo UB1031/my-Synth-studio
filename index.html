@@ -222,6 +222,17 @@ function toV(s){
   if(!raw||raw==="R"||raw==="r"||raw==="ん"||raw==="ン"||raw==="n"||raw==="N")return"n";
   const c=raw.replace(/^[a-zA-Z0-9\-_]+\s+/,"").toLowerCase();
   if(c==="n"||c==="ん"||c==="ン")return"n";
+  for(const ch of raw){
+    const code=ch.charCodeAt(0);
+    if(code>=0xAC00&&code<=0xD7A3){
+      const v=Math.floor(((code-0xAC00)%588)/28);
+      if([0,2,9].includes(v))return"a";
+      if([1,3,5,7,10,11,15].includes(v))return"e";
+      if([19,20].includes(v))return"i";
+      if([4,6,8,12].includes(v))return"o";
+      if([13,14,16,17,18].includes(v))return"u";
+    }
+  }
   if(/[あかさたなはまやらわがざだばぱぁゃアアカサタナハマヤラワガザダバパァャ]|a/.test(c))return"a";
   if(/[いきしちにひみりぎじぢびぴぃイキシチニヒミリギジヂビピィ]|i/.test(c))return"i";
   if(/[うくすつぬふむゆるぐずづぶぷぅゅウクスツヌフムユルグズヅブプゥュ]|u/.test(c))return"u";
