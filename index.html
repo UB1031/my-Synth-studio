@@ -372,8 +372,27 @@ function togRec(){
   try{
     const st=cv.captureStream(60);
     if(acx&&ana){mdest=acx.createMediaStreamDestination();ana.connect(mdest);mdest.stream.getAudioTracks().forEach(t=>st.addTrack(t))}
-    const cands=["video/mp4","video/webm;codecs=vp9","video/webm"];
-    const mm=cands.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||"";
+        const cands=[
+      "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+      "video/mp4;codecs=avc1.4D401E,mp4a.40.2",
+      "video/mp4;codecs=avc1,mp4a.40.2",
+      "video/mp4",
+      "video/webm;codecs=vp8,opus",
+      "video/webm"
+    ];
+    let mm="";
+    for(const t of cands){
+      if(window.MediaRecorder&&MediaRecorder.isTypeSupported(t)){mm=t;break}
+    }
+
+    chunks=[];
+    try{
+      rec=mm?new MediaRecorder(st,{mimeType:mm,videoBitsPerSecond:6000000}):new MediaRecorder(st);
+    }catch(_){
+      rec=new MediaRecorder(st);
+      mm="";
+    }
+
     const ex=mm.includes("mp4")?"mp4":"webm";
     chunks=[];rec=mm?new MediaRecorder(st,{mimeType:mm}):new MediaRecorder(st);
     rec.ondataavailable=e=>{if(e.data&&e.data.size>0)chunks.push(e.data)};
