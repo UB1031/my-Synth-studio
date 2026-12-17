@@ -372,28 +372,27 @@ function togRec(){
   try{
     const st=cv.captureStream(60);
     if(acx&&ana){mdest=acx.createMediaStreamDestination();ana.connect(mdest);mdest.stream.getAudioTracks().forEach(t=>st.addTrack(t))}
-        const cands=[
+            const mp4Cands=[
       "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
       "video/mp4;codecs=avc1.4D401E,mp4a.40.2",
-      "video/mp4;codecs=avc1,mp4a.40.2",
-      "video/mp4",
-      "video/webm;codecs=vp8,opus",
-      "video/webm"
+      "video/mp4;codecs=avc1.64001F,mp4a.40.2",
+      "video/mp4;codecs=avc1,mp4a.40.2"
     ];
     let mm="";
-    for(const t of cands){
+    for(const t of mp4Cands){
       if(window.MediaRecorder&&MediaRecorder.isTypeSupported(t)){mm=t;break}
     }
 
     chunks=[];
-    try{
-      rec=mm?new MediaRecorder(st,{mimeType:mm,videoBitsPerSecond:6000000}):new MediaRecorder(st);
-    }catch(_){
-      rec=new MediaRecorder(st);
-      mm="";
+    if(mm){
+      rec=new MediaRecorder(st,{mimeType:mm,videoBitsPerSecond:6000000});
+    }else{
+      const wm=["video/webm;codecs=vp8,opus","video/webm"].find(t=>MediaRecorder.isTypeSupported(t))||"";
+      mm=wm;
+      rec=wm?new MediaRecorder(st,{mimeType:wm,videoBitsPerSecond:6000000}):new MediaRecorder(st);
     }
 
-    const ex=mm.includes("mp4")?"mp4":"webm";
+    const ex=mm.startsWith("video/mp4")?"mp4":"webm";
     chunks=[];rec=mm?new MediaRecorder(st,{mimeType:mm}):new MediaRecorder(st);
     rec.ondataavailable=e=>{if(e.data&&e.data.size>0)chunks.push(e.data)};
     rec.onstop=()=>{const blob=new Blob(chunks,{type:mm||"video/webm"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`my-Synth-studio.${ex}`;document.body.appendChild(a);a.click();a.remove()};
