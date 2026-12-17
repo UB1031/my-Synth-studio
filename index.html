@@ -310,8 +310,7 @@ cv.addEventListener("wheel",e=>{if(bgM==="image"&&bgIm){e.preventDefault();bgS=M
 function sSpC(m){spC=m;document.getElementById("spG").classList.toggle("on",m==="gradient");document.getElementById("spO").classList.toggle("on",m==="solid");document.getElementById("sc2W").style.display=m==="gradient"?"flex":"none"}
 function sSpP(c1,c2){document.getElementById("sc1").value=c1;document.getElementById("hx1").textContent=c1;document.getElementById("sc2").value=c2;document.getElementById("hx2").textContent=c2;sSpC("gradient")}
 function loop(){
-   const t=(renderT!==null)?renderT:nowS();
-  document.getElementById("seek").value=t;
+  const t=nowS();document.getElementById("seek").value=t;
   document.getElementById("cT").textContent=`${String(Math.floor(t/60)).padStart(2,"0")}:${String(Math.floor(t%60)).padStart(2,"0")}`;
   document.getElementById("tT").textContent=`${String(Math.floor(dur/60)).padStart(2,"0")}:${String(Math.floor(dur%60)).padStart(2,"0")}`;
   ctx.clearRect(0,0,cv.width,cv.height);
@@ -369,24 +368,11 @@ function loop(){
 }
 function togRec(){
   const b=document.getElementById("recB");
-  if(rec&&rec.state==="recording"){
-    try{rec.stop()}catch(_){}
-    b.textContent=L[lang].r1;b.classList.remove("rec");
-    return;
-  }
+  if(rec&&rec.state==="recording"){rec.stop();b.textContent=L[lang].r1;b.classList.remove("rec");return}
   try{
-    if(cv.width%2!==0)cv.width-=1;
-    if(cv.height%2!==0)cv.height-=1;
-    if(!acx)acx=new(window.AudioContext||window.webkitAudioContext)();
-    if(acx.state==="suspended")acx.resume();
-    if(!ana){ana=acx.createAnalyser();ana.fftSize=256;ana.connect(acx.destination)}
-    if(!mdest){mdest=acx.createMediaStreamDestination();ana.connect(mdest)}
-
-    const st=cv.captureStream(30);
-    const aTracks=mdest&&mdest.stream?mdest.stream.getAudioTracks():[];
-    aTracks.forEach(t=>{try{st.addTrack(t)}catch(_){}});
-
-    const mp4Cands=[
+    const st=cv.captureStream(60);
+    if(acx&&ana){mdest=acx.createMediaStreamDestination();ana.connect(mdest);mdest.stream.getAudioTracks().forEach(t=>st.addTrack(t))}
+            const mp4Cands=[
       "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
       "video/mp4;codecs=avc1.4D401E,mp4a.40.2",
       "video/mp4;codecs=avc1.64001F,mp4a.40.2",
@@ -399,29 +385,19 @@ function togRec(){
 
     chunks=[];
     if(mm){
-      rec=new MediaRecorder(st,{mimeType:mm,videoBitsPerSecond:8000000});
+      rec=new MediaRecorder(st,{mimeType:mm,videoBitsPerSecond:6000000});
     }else{
       const wm=["video/webm;codecs=vp8,opus","video/webm"].find(t=>MediaRecorder.isTypeSupported(t))||"";
       mm=wm;
-      rec=wm?new MediaRecorder(st,{mimeType:wm,videoBitsPerSecond:8000000}):new MediaRecorder(st);
+      rec=wm?new MediaRecorder(st,{mimeType:wm,videoBitsPerSecond:6000000}):new MediaRecorder(st);
     }
 
     const ex=mm.startsWith("video/mp4")?"mp4":"webm";
+    chunks=[];rec=mm?new MediaRecorder(st,{mimeType:mm}):new MediaRecorder(st);
     rec.ondataavailable=e=>{if(e.data&&e.data.size>0)chunks.push(e.data)};
-    rec.onerror=e=>{alert("녹화 오류: "+(e.error?.message||e.name||""));b.textContent=L[lang].r1;b.classList.remove("rec")};
-    rec.onstop=()=>{
-      if(!chunks.length){alert("녹화된 데이터가 없습니다.");return}
-      const blob=new Blob(chunks,{type:mm||"video/webm"});
-      const url=URL.createObjectURL(blob);
-      const a=document.createElement("a");
-      a.style.display="none";a.href=url;a.download=`my-Synth-studio_${Date.now()}.${ex}`;
-      document.body.appendChild(a);a.click();
-      setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},3000);
-    };
-
-    rec.start(100);
-    b.textContent=L[lang].r2;b.classList.add("rec");
-  }catch(err){alert("녹화 오류: "+err.message);b.textContent=L[lang].r1;b.classList.remove("rec")}
+    rec.onstop=()=>{const blob=new Blob(chunks,{type:mm||"video/webm"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`my-Synth-studio.${ex}`;document.body.appendChild(a);a.click();a.remove()};
+    rec.start(200);b.textContent=L[lang].r2;b.classList.add("rec");
+  }catch(err){alert("녹화 시작 오류: "+err.message)}
 }
 function togA(id){document.getElementById(id).classList.toggle("on")}
 function togUi(){document.body.classList.toggle("clean")}
